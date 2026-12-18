@@ -1,17 +1,19 @@
 # Amado Cartas Online
 
-Mesa multiplayer privada de jogos de cartas, sem bots. O primeiro módulo é Canastra aberta para 2 pessoas (1x1) ou 4 pessoas (2x2).
+Mesa multiplayer privada de jogos de cartas, sem bots. A modalidade principal é **Canastra do Amado**, com o 2x2 oficial e adaptação para 1x1. O anfitrião pode personalizar as regras antes de criar a sala, e todos os jogadores podem consultar a regra efetiva pelo botão Regras.
+
+[Regulamento oficial da Canastra do Amado](docs/canastra-amado.md).
 
 ## Jogar pelo celular
 
-Endereço previsto da publicação estática: https://gabrielogaier.github.io/amado-cartas-online/
+Endereço da publicação estática: https://gabrielogaier.github.io/amado-cartas-online/
 
-A publicação precisa estar habilitada no GitHub Pages (veja abaixo). Abra o mesmo endereço HTTPS em todos os aparelhos.
+A publicação usa GitHub Pages. Abra o mesmo endereço HTTPS em todos os aparelhos.
 
-1. Um jogador informa um apelido, escolhe 1x1 ou 2x2 e cria a sala.
+1. Um jogador informa um apelido, escolhe 1x1 ou 2x2, mantém as regras oficiais ou personaliza a partida e cria a sala.
 2. Compartilha o convite ou o código com os demais.
 3. Os convidados entram com seus apelidos. Em duplas, os assentos 1/3 e 2/4 são parceiros; o anfitrião pode ajustar a ordem.
-4. O anfitrião inicia. Compre do monte ou do lixo, selecione cartas para baixar/estender sequências e descarte.
+4. O anfitrião inicia. Compre do monte ou justifique o lixo (selecione cartas e toque nele, ou use + topo em um jogo existente), baixe/estenda sequências e descarte.
 5. Ao fim da rodada, o anfitrião inicia a próxima ou a revanche.
 
 No Android, abra pelo Chrome e use a opção de instalar/adicionar à tela inicial. No iOS, abra pelo Safari, Compartilhar > Adicionar à Tela de Início. Não há APK ou publicação na App Store nesta versão.
@@ -50,7 +52,7 @@ O Pages apenas entrega os arquivos estáticos. O aplicativo utiliza PeerJS Cloud
 
 - `src/core/cards.js`: baralho genérico, embaralhamento e identificadores.
 - `src/core/room.js`: assentos, equipes da modalidade atual, lobby, autenticação da sessão, revisões e ações.
-- `src/games/`: módulos de regras independentes; confira [regras da referência](docs/canastra.md).
+- `src/games/`: módulos de regras independentes; confira [regras da Canastra do Amado](docs/canastra-amado.md) e [referência inicial](docs/canastra.md).
 - `src/net/session.js`: transporte PeerJS, códigos e projeções por jogador.
 - `src/main.js` / `src/style.css`: interface mobile responsiva.
 - `public/` / `scripts/`: manifesto, ícones, service worker/PWA.

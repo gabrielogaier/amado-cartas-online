@@ -1,5 +1,6 @@
 import {randomCode} from './cards.js';
 import {games} from '../games/index.js';
+import {AMADO_ID,normalizeAmadoConfig} from '../games/amado-rules.js';
 const assert = (condition,message) => {if (!condition) throw new Error(message);};
 export function cleanName(value) {
   assert(typeof value==='string','Informe um apelido.');
@@ -8,10 +9,12 @@ export function cleanName(value) {
   return name;
 }
 export class Room {
-  constructor({name,mode,target,gameId='canastra-br-v1',code}) {
+  constructor({name,mode,target,gameId=AMADO_ID,code,config={}}) {
     this.game=games.get(gameId);
     assert(this.game && this.game.rules.players.includes(mode),'Modalidade inválida.');
-    assert([1000,2000,3000,5000].includes(target),'Meta inválida.');
+    this.config=gameId===AMADO_ID?normalizeAmadoConfig(config,target):null;
+    target=this.config?.target??target??3000;
+    assert(this.config||[1000,2000,3000,5000].includes(target),'Meta inválida.');
     this.code=code; this.mode=mode; this.target=target; this.gameId=gameId; this.revision=0;
     this.players=[]; this.state=null;
     this.host=this.add(name);
@@ -46,13 +49,13 @@ export class Room {
     assert(action&&typeof action==='object','Ação inválida.');
     if (action.type==='start') {
       assert(id===this.host.id && !this.state && this.ready,'Aguardando todos os jogadores.');
-      this.state=this.game.createGame(this.players,this.target);
+      this.state=this.game.createGame(this.players,this.target,undefined,this.config);
     } else if (action.type==='next') {
       assert(id===this.host.id && this.state?.status==='roundEnd' && this.ready,'Não é possível iniciar a rodada.');
       this.state=this.game.beginRound(this.state);
     } else if (action.type==='rematch') {
       assert(id===this.host.id && this.state?.status==='finished' && this.ready,'Não é possível iniciar a revanche.');
-      this.state=this.game.createGame(this.players,this.target);
+      this.state=this.game.createGame(this.players,this.target,undefined,this.config);
     } else {
       assert(this.state && this.ready,'Partida pausada: aguardando jogadores.');
       this.state=this.game.applyAction(this.state,id,action);
@@ -62,7 +65,7 @@ export class Room {
   view(id) {
     assert(this.players.some(p=>p.id===id),'Jogador inválido.');
     return {
-      code:this.code,mode:this.mode,target:this.target,gameId:this.gameId,revision:this.revision,
+      code:this.code,mode:this.mode,target:this.target,gameId:this.gameId,config:this.config,revision:this.revision,
       me:id,hostId:this.host.id,ready:this.ready,
       players:this.players.map((p,i)=>({id:p.id,name:p.name,online:p.online,team:i%2})),
       game:this.state?this.game.projectGame(this.state,id):null

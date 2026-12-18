@@ -17,3 +17,12 @@
 - Validação local: simulação do checkout em repositórios temporários SHA-1 e SHA-256 passou nos dois formatos. Execução remota do novo workflow pendente de confirmação.
 
 - Validação remota concluída: execução #4 (50349560014) aprovou checkout, npm ci, npm test, build, upload do artefato e deploy Pages. URL informada pelo deploy: https://gabrielogaier.github.io/amado-cartas-online/.
+
+
+## 2026-12-18 | Canastra do Amado
+- Objetivo: substituir a regra principal pela regra da Canastra do Amado, oferecer personalização e exibir regulamento aos jogadores.
+- Implementado: novo módulo de regras e motor; 2x2 padrão e 1x1 adaptado; sorteio e troca inicial; lixo fechado com compra justificada atômica; trincas de ases; curinga tranca e 2 natural limpa; morto direto/indireto e multa; batida limpa sem comprar lixo; Buraco com primeira baixada conjunta de um único jogador, 75/90; reciclagem do morto e pontuação sem desconto de mãos no fim por monte.
+- Personalização de opções e valores antes de criar a sala; regras efetivas públicas no lobby e na mesa; protocolo v2 evita incompatibilidade com salas antigas. Regulamento adaptado disponível em docs/canastra-amado.md. O documento original não foi publicado.
+- Arquivos: src/games/amado.js, src/games/amado-rules.js, src/games/index.js, src/core/room.js, src/net/session.js, src/main.js, src/style.css, tests/amado.test.js, index.html, README.md, docs/canastra-amado.md, handoff.md e execucao.md.
+- Validação local: 11 testes (7 da variante Amado, 4 anteriores) e build aprovados. Validação remota e sessões reais em aparelhos pendentes.
+- Decisões digitais: sorteio de desempate, sequência com no máximo um 2, valor de abertura sem bônus, rotação do distribuidor e manutenção de carta na mão se não há morto disponível. Consulte regulamento digital.

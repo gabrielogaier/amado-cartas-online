@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDeck} from '../src/core/cards.js';
+import {AMADO_DEFAULT,AMADO_ID,normalizeAmadoConfig} from '../src/games/amado-rules.js';
+import {createGame,beginRound,applyAction,projectGame,arrangeAmadoMeld,amadoMeldInfo} from '../src/games/amado.js';
+import {Room} from '../src/core/room.js';
+
+const roster=n=>Array.from({length:n},(_,i)=>({id:'p'+i,name:'Pessoa '+i}));
+const deck=createDeck();
+const card=(r,s='♠',copy=0)=>deck.find(c=>c.rank===r&&c.suit===s&&c.id.startsWith(copy+':'));
+const seq=(r,s='♠')=>r.map(x=>card(x,s));
+const aces=deck.filter(x=>x.rank==='A');
+const ids=cards=>cards.map(x=>x.id);
+function fixture(options={},mode=4){
+  const s=createGame(roster(mode),options.target||3000,undefined,options);
+  s.turn=0;s.firstPlayer=0;s.firstDrawAvailable=false;s.firstDrawId=null;
+  return s;
+}
+function allCards(s){return [...s.stock,...s.discard,...s.dead.flat(),...Object.values(s.hands).flat(),...s.teams.flatMap(t=>t.melds.flat())];}
+function conserved(s){const all=allCards(s);assert.equal(all.length,104);assert.equal(new Set(ids(all)).size,104);}
+test('Amado padrão: distribuição sem lixo inicial, sorteio, troca inicial e privacidade em 1x1/2x2',()=>{
+ for(const n of [2,4]){
+  const s=createGame(roster(n));
+  assert.equal(s.players.length,n);assert.equal(s.stock.length,104-n*11-22);assert.equal(s.discard.length,0);
+  assert.equal(s.turn,(s.dealer+1)%n);conserved(s);
+  const p=s.players[s.turn].id,other=s.players[(s.turn+1)%n].id;
+  assert.throws(()=>applyAction(s,other,{type:'draw',source:'stock'}),/turno/);
+  let t=applyAction(s,p,{type:'draw',source:'stock'});
+  const first=t.firstDrawId;
+  assert.equal(projectGame(t,p).canExchange,true);assert.equal(projectGame(t,other).canExchange,false);
+  t=applyAction(t,p,{type:'exchange'});assert.equal(t.hands[p].length,12);assert.equal(t.discard.at(-1).id,first);
+  assert.throws(()=>applyAction(t,p,{type:'exchange'}));conserved(t);
+  t=applyAction(t,p,{type:'discard',id:t.hands[p][0].id});conserved(t);
+  const v=projectGame(t,other);assert.equal(v.discardCount,2);assert.equal(v.discard.length,1);
+  assert.equal(v.hands,undefined);assert.equal(v.stock,undefined);assert.equal(v.dead,undefined);assert.equal(v.rulesId,AMADO_ID);
+ }
+});
+test('sequências com 2 natural, jogo trancado e canastra de ases',()=>{
+ const clean=arrangeAmadoMeld(seq(['2','3','4','5','6','7','8']));
+ assert.equal(clean.clean,true);assert.equal(amadoMeldInfo(clean.cards).bonus,200);
+ const dirty=arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2','♥')]);
+ assert.equal(dirty.clean,false);assert.equal(dirty.locked,true);assert.equal(amadoMeldInfo(dirty.cards).bonus,100);
+ assert.equal(arrangeAmadoMeld([card('5','♠'),card('5','♥'),card('5','♦')]),null);
+ assert.equal(arrangeAmadoMeld([aces[0],aces[1],card('2')]),null);
+ assert.equal(amadoMeldInfo(arrangeAmadoMeld(aces.slice(0,7)).cards).bonus,200);
+ let s=fixture();s.phase='play';s.teams[0].melds=[dirty.cards];s.hands.p0=[card('10'),card('J')];
+ const before=JSON.stringify(s);assert.throws(()=>applyAction(s,'p0',{type:'meld',ids:[card('10').id],index:0}),/trancado/);assert.equal(JSON.stringify(s),before);
+ s.teams[0].melds=[clean.cards];s.hands.p0=[card('9'),card('J')];
+ assert.equal(applyAction(s,'p0',{type:'meld',ids:[card('9').id],index:0}).teams[0].melds[0].length,8);
+});
+test('lixo fechado: compra justificada apenas com topo, nova sequência e encaixe',()=>{
+ let s=fixture();s.discard=[card('K','♥'),card('4')];s.hands.p0=[card('3'),card('5'),card('J')];
+ assert.equal(projectGame(s,'p0').discard.length,1);assert.equal(projectGame(s,'p0').discard[0].id,card('4').id);
+ assert.throws(()=>applyAction(s,'p0',{type:'draw',source:'discard'}),/justificar/);
+ const before=JSON.stringify(s);
+ assert.throws(()=>applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:[card('K','♥').id,card('5').id],index:null,includeTop:true}]}),/mão/);
+ assert.equal(JSON.stringify(s),before);
+ let t=applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:ids(seq(['3','5'])),index:null,includeTop:true}]});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['3','4','5']);
+ assert.deepEqual(ids(t.hands.p0),ids([card('J'),card('K','♥')]));assert.equal(t.discard.length,0);assert.equal(t.drawSource,'discard');
+ s.teams[0].melds=[seq(['5','6','7'])];
+ t=applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:[],index:0,includeTop:true}]});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['4','5','6','7']);
+});
+test('Buraco: primeira baixada conjunta de um jogador, erro eleva 75 para 90 sem mover cartas',()=>{
+ let s=fixture();s.scores=[1500,1499];s=beginRound(s);s.turn=0;s.phase='play';
+ assert.equal(s.teams[0].openingRequired,75);assert.equal(s.teams[1].openingRequired,0);
+ const a=aces.slice(0,3),b=seq(['8','9','10','J','Q'],'♥');
+ s.hands.p0=[...a,...b,card('K','♦')];
+ const before=JSON.stringify(s.hands);
+ let t=applyAction(s,'p0',{type:'meld',ids:ids(b),index:null});
+ assert.equal(t.teams[0].openingRequired,90);assert.equal(t.teams[0].melds.length,0);assert.equal(JSON.stringify(t.hands),before);
+ t=applyAction(t,'p0',{type:'meldBatch',groups:[{ids:ids(a),index:null},{ids:ids(b),index:null}]});
+ assert.equal(t.teams[0].openingRequired,0);assert.equal(t.teams[0].melds.length,2);assert.equal(t.hands.p0.length,1);
+ s=fixture();s.phase='play';s.teams[0].openingRequired=75;
+ const exact=seq(['8','9','10'],'♦');
+ s.hands.p0=[...a,...exact,card('K','♣')];
+ t=applyAction(s,'p0',{type:'meldBatch',groups:[{ids:ids(a),index:null},{ids:ids(exact),index:null}]});
+ assert.equal(t.teams[0].openingRequired,0);assert.equal(t.teams[0].melds.length,2);
+ s=fixture();s.teams[0].openingRequired=75;s.discard=[card('K','♣'),card('4')];
+ s.hands.p0=[card('3'),card('5'),...a,card('Q','♦')];
+ const blocked=applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:ids(seq(['3','5'])),index:null,includeTop:true},{ids:ids(a),index:null}]});
+ assert.equal(blocked.teams[0].openingRequired,90);assert.equal(blocked.phase,'draw');assert.equal(blocked.discard.length,2);assert.deepEqual(blocked.hands,s.hands);
+});
+test('morto direto permite continuar; batida exige limpa e não pode decorrer da compra do lixo',()=>{
+ let s=fixture();s.phase='play';s.drawSource='discard';s.hands.p0=seq(['3','4','5']);
+ let t=applyAction(s,'p0',{type:'meld',ids:ids(s.hands.p0),index:null});
+ assert.equal(t.teams[0].deadTaken,true);assert.equal(t.drawSource,'dead');assert.equal(t.phase,'play');assert.equal(t.hands.p0.length,11);
+ s=fixture();s.phase='play';s.drawSource='stock';s.teams[0].deadTaken=true;s.hands.p0=[card('J','♣')];
+ s.teams[0].melds=[arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2','♥')]).cards];
+ assert.throws(()=>applyAction(s,'p0',{type:'discard',id:s.hands.p0[0].id}),/limpa/);
+ s.teams[0].melds=[seq(['2','3','4','5','6','7','8'])];s.drawSource='discard';
+ assert.throws(()=>applyAction(s,'p0',{type:'discard',id:s.hands.p0[0].id}),/mesa/);
+ s.drawSource='stock';s.teams[1].deadTaken=true;s.teams[1].deadPendingPlayer='p1';
+ t=applyAction(s,'p0',{type:'discard',id:s.hands.p0[0].id});
+ assert.equal(t.result.closingTeam,0);assert.equal(t.result.details[0].bonus,200);assert.equal(t.result.details[1].dead,100);
+});
+test('morto indireto aguardando turno, reaproveitamento do morto e fim sem descontar mãos',()=>{
+ let s=fixture();s.phase='play';s.hands.p0=[card('3')];s.drawSource='stock';
+ let t=applyAction(s,'p0',{type:'discard',id:card('3').id});
+ assert.equal(t.teams[0].deadPendingPlayer,'p0');assert.equal(t.turn,1);
+ for(let i=1;i<=3;i++){
+   t=applyAction(t,'p'+i,{type:'draw',source:'stock'});
+   t=applyAction(t,'p'+i,{type:'discard',id:t.hands['p'+i][0].id});
+ }
+ assert.equal(t.turn,0);assert.equal(t.teams[0].deadPendingPlayer,null);
+ s=fixture();s.stock=[];s.discard=[];s.phase='draw';s.turn=0;
+ t=applyAction(s,'p0',{type:'draw',source:'stock'});
+ assert.equal(t.dead.length,1);assert.equal(t.stock.length,10);
+ s.dead=[];s.stock=[card('K')];
+ t=applyAction(s,'p0',{type:'draw',source:'stock'});
+ t=applyAction(t,'p0',{type:'discard',id:t.hands.p0[0].id});
+ assert.equal(t.result.closingTeam,null);assert.equal(t.result.details[0].hand,0);assert.equal(t.result.details[1].hand,0);
+});
+test('configuração de sala Amado é normalizada, pública e aplicada ao motor',()=>{
+ const config={...AMADO_DEFAULT,target:5000,aceSets:false,justifiedDiscard:false,hiddenDiscard:false,buraco:false};
+ const room=new Room({name:'Host',mode:2,target:5000,config,code:'TEST'});
+ const guest=room.add('Convidado');room.act(room.host.id,room.revision,{type:'start'});
+ assert.equal(room.view(guest.id).game.config.justifiedDiscard,false);assert.equal(room.view(guest.id).config.target,5000);
+ assert.equal(arrangeAmadoMeld(aces.slice(0,3),config),null);
+ assert.throws(()=>normalizeAmadoConfig({openingMin:100,penaltyMin:90}));
+ assert.throws(()=>normalizeAmadoConfig({buraco:'false'}));
+ let s=fixture(config);s.discard=[card('3'),card('5')];
+ const t=applyAction(s,'p0',{type:'draw',source:'discard'});assert.equal(t.hands.p0.length,13);
+ assert.equal(projectGame(s,'p1').discard.length,2);
+});

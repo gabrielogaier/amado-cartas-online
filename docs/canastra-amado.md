@@ -1,0 +1,61 @@
+# Regras oficiais da Canastra do Amado
+
+Regulamento da modalidade principal, baseado nas regras da Canastra do Seu Amado fornecidas pelo responsável pelo projeto e nas confirmações sobre a abertura, o curinga e a batida. A sala padrão utiliza estas regras. O anfitrião também pode criar uma sala personalizada; todos os jogadores conseguem consultar as regras efetivamente escolhidas.
+
+## Preparação
+- Quatro jogadores, em duas duplas com assentos alternados. A versão digital também permite 1x1 com as mesmas regras, adaptando a dupla para um jogador.
+- Dois baralhos comuns de 52 cartas sem Joker (curingão), 104 cartas.
+- Sorteia-se uma carta por jogador; quem tirar a maior distribui primeiro (ás alto; empate resolvido por novo sorteio). O jogador da esquerda corta e prepara os dois mortos; o da direita inicia (mão). Na mesa digital, sorteio, corte e distribuição são automáticos.
+- Cada jogador recebe 11 cartas e há dois mortos de 11. A mesa começa sem lixo.
+- As rodadas seguem para a direita; o distribuidor gira a cada rodada.
+- Vence a dupla que atingir 3.000 pontos e estiver à frente. Empate na meta prolonga a partida.
+
+## Jogos e curingas
+- Três ou mais cartas do mesmo naipe em sequência; o ás fica acima do rei. Trincas são permitidas apenas de ases, sem curinga; um jogo de ases pode crescer até oito cartas.
+- O 2 funciona como curinga, substituindo uma carta da sequência. Um jogo de sequência aceita apenas um 2; na posição natural de 2 e do mesmo naipe, não é considerado curinga.
+- Um 2 fora da posição natural tranca imediatamente o jogo; não se pode adicionar ou deslocar cartas até o fim da rodada. O 2 natural não tranca.
+- Sete ou mais cartas em sequência ou sete ou mais ases constituem uma canastra.
+- Limpa: sem curinga, inclusive com 2 natural. Suja: com curinga, mantendo o mesmo naipe nas cartas naturais.
+
+## Turno e lixo
+- Compre uma carta do monte, baixe ou complete jogos opcionais e descarte uma carta. O descarte passa a vez e não pode ser desfeito.
+- Na primeira compra da rodada, o mão pode descartar a carta recém-comprada e comprar outra uma única vez, antes de baixar jogos.
+- O lixo contém os descartes e apenas seu topo é visível.
+- Para comprar o lixo, justifique imediatamente o topo: use pelo menos duas cartas da mão num novo jogo válido ou encaixe o topo diretamente num jogo da própria dupla.
+- A compra e a justificação constituem uma ação única. Só depois da validação, as demais cartas do lixo vão para a mão do comprador.
+- Na versão digital, selecione as cartas e toque no lixo, ou use “+ topo” junto de um jogo disponível.
+
+## Morto e batida
+- Cada dupla tem direito a um morto. Para pegar o morto não é necessária uma canastra.
+- Batida direta: acabar a mão ao baixar cartas, sem descartar; pegue o morto e continue a jogar sem comprar.
+- Batida indireta: acabar a mão descartando; pegue o morto, passe a vez e só utilize o morto na sua próxima vez.
+- A batida final acontece após pegar o morto, exigindo pelo menos uma canastra **limpa** da dupla.
+- Não pode bater com a mesa: não é permitido encerrar depois de comprar o lixo. Pode bater após compra do monte ou ao continuar diretamente com o morto.
+- Se a outra equipe não tiver utilizado o morto, ela perde 100 pontos; se o morto foi pego indiretamente e a batida ocorre antes da vez do jogador que recebeu o morto, também perde 100.
+- Se o monte acabar e houver morto disponível, este vira monte para continuar a rodada. Sem cartas restantes, a rodada termina sem batida.
+- Quando há batida, descontam-se as cartas que sobraram nas mãos. Se as cartas acabarem sem batida, não existe desconto das cartas da mão.
+
+## Buraco
+Ao atingir 1.500 pontos acumulados, a primeira baixada de uma dupla na rodada deve somar pelo menos 75 pontos em valor de cartas. Um único jogador realiza essa baixada de uma só vez; pode reunir vários jogos. Os pontos não são acumulados entre jogadores nem entre turnos.
+
+Se tentar uma combinação válida abaixo do mínimo, não baixa nenhuma carta e a exigência passa a 90 pontos. Nenhum lixo oculto é revelado numa tentativa insuficiente de compra justificada. As próximas baixadas após abrir são livres.
+
+## Pontuação
+
+| Evento | Pontos |
+|---|---:|
+| Batida final | 100 |
+| Ás | 15 |
+| 2 (curinga ou natural) | 20 |
+| 3 a 7 | 5 |
+| 8 a K | 10 |
+| Canastra suja | 100 |
+| Canastra limpa | 200 |
+| Morto não utilizado | −100 |
+
+## Decisões digitais e personalização
+- No 1x1, cada pessoa é uma equipe. A regra oficial presencial é 2x2.
+- O primeiro distribuidor é sorteado; os seguintes giram à direita. Nenhuma carta do sorteio interfere no baralho real.
+- A abertura do Buraco considera o valor das cartas, sem bônus de canastra; a punição ocorre ao confirmar grupos válidos que somam menos que a exigência.
+- Se um morto já virou monte, a equipe que ainda não retirou morto deve manter uma carta na mão até poder pegá-lo ou até o fim da rodada.
+- Os ajustes disponíveis antes de criar a sala incluem meta, regras de ases e 2, trancamento, compra/visibilidade do lixo, requisitos de batida, troca da primeira carta, reaproveitamento e multa do morto, Buraco e bônus de pontuação. Não é permitido mudar as regras durante a partida.

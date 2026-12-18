@@ -5,7 +5,7 @@ import {randomCode} from '../core/cards.js';
 export const normalizeCode = value => String(value).replace(/[\s-]/g,'').toUpperCase();
 export const formatCode = code => code.match(/.{1,6}/g).join('-');
 async function address(code) {
-  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('amado-cartas-v1:'+code));
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('amado-cartas-v2:'+code));
   return 'amado-cartas-'+Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('').slice(0,40);
 }
 // Use PeerJS public ICE defaults for the prototype; no project credentials.
@@ -63,7 +63,7 @@ export async function hostSession(opts) {
       if(++calls>12){conn.close();return;}
       if(!msg||typeof msg!=='object'||Array.isArray(msg)){conn.close();return;}
       if(!links.has(conn)){
-        if(msg.type!=='hello'||msg.version!==1||msg.code!==code){reject(conn,'Convite inválido ou versão incompatível.');return;}
+        if(msg.type!=='hello'||msg.version!==2||msg.code!==code){reject(conn,'Convite inválido ou versão incompatível.');return;}
         try {
           const p=msg.token?room.resume(msg.token):room.add(msg.name);
           clearTimeout(timer);pending.delete(conn);links.set(conn,p.id);
@@ -108,7 +108,7 @@ export async function guestSession(opts) {
       if(!token) terminal=true;
       current.close();schedule();
     },18000);
-    current.on('open',()=>current.send({type:'hello',version:1,code,name:opts.name,token}));
+    current.on('open',()=>current.send({type:'hello',version:2,code,name:opts.name,token}));
     current.on('data',msg=>{
       if(current!==conn||closed||!msg||typeof msg!=='object') return;
       if(msg.type==='welcome'&&typeof msg.token==='string'){
