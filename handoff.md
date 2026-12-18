@@ -41,3 +41,5 @@ A variante Amado foi publicada: Publicar PWA #5 (50352325920), build e deploy ap
 - Cliente tenta WebRTC normal e TURN-only alternadamente, com candidatos TCP adicionais dos endpoints públicos padrão da biblioteca. Heartbeat e retry com backoff; sem garantia de atravessar todo firewall.
 - Relay HTTPS opcional com envelopes AES-GCM e caixas autenticadas, in-memory, sem dependência de conta nova. O usuário preferiu evitar criar conta; nenhum serviço público foi ativado. Alternativa de execução em infraestrutura Tailscale existente em docs/relay.md. GitHub Pages permanece WebRTC por padrão enquanto AMADO_RELAY_URL não for definida.
 - Validação local: restauração do snapshot para dois e quatro assentos; autenticação do relay; partidas 1x1/2x2 via HTTP local com retomada automática. Confirmar funcionamento entre celulares e redes externas.
+
+Publicação #6 (50358703351) concluída com sucesso; a página pública abriu e exibiu as regras corrigidas (um único ás por sequência). A conexão WebRTC entre redes externas continua pendente de validação real.

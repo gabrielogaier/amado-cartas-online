@@ -35,3 +35,5 @@
 - Relay HTTP(S) opcional sem dependências adicionais: envelopes AES-GCM, autenticação de caixas, confirmação, limites de fila/tempo e configuração via variável pública de build. O usuário preferiu não criar conta; nenhuma infraestrutura remota nova foi habilitada. Documentação de uso opcional com Tailscale existente.
 - Ajustes de regra: 2 curinga do mesmo naipe, canastra suja quando o 2 sai da posição natural, batida limpa, ás como 1 ou 14 em uma única ponta, máximo de 13 cartas. Não é permitido o segundo ás na mesma sequência. Jogos exclusivos de ases permanecem permitidos.
 - Validações locais: 15 testes do motor, snapshot, autenticação/cifragem e sessões HTTP locais 1x1/2x2 com retomada automática; build. Sem teste real de firewall ou rede móvel externa. Relay público não configurado.
+
+- Publicação confirmada: Publicar PWA #6 (50358703351), 15 testes, build e deploy aprovados. Na página pública, conferidos o texto de recuperação e as regras atualizadas do 2, ás e batida. O teste Chromium local da interface não foi executado por ausência do binário; a integração Node local 1x1/2x2 aprovou. O WebRTC entre aparelhos reais continua pendente.
