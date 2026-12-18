@@ -17,7 +17,7 @@ JavaScript ES modules, Vite, PeerJS/WebRTC, PWA com manifesto e cache dos arquiv
 Ver README e docs/canastra.md. A camada de transporte está em src/net/session.js, autoridade em src/core/room.js, registro de jogos em src/games/index.js.
 
 ## Validação e estado
-Testes unitários do motor/sala aprovados (4 casos); build Vite aprovado; npm audit sem vulnerabilidades reportadas após atualização do Vite. Tentativa de integração local em Chromium conseguiu abrir lobby do anfitrião, mas o canal WebRTC dos convidados excedeu o tempo limite neste ambiente restrito (interface de rede indisponível para Node). Não é uma comprovação de funcionamento ponta a ponta. Testar Android e iOS reais, primeiro na mesma Wi-Fi e depois em redes distintas. GitHub Pages requer seleção da fonte GitHub Actions no repositório e execução bem-sucedida do workflow. As execuções remotas #2/#3 falharam no checkout (cliente SHA-1, servidor SHA-256). O workflow agora identifica o formato do SHA do evento, inicializa o Git nesse formato, baixa o commit exato e verifica HEAD. Simulação local de ambos os formatos aprovada; confirmar execução remota.
+Testes unitários do motor/sala aprovados (4 casos); build Vite aprovado; npm audit sem vulnerabilidades reportadas após atualização do Vite. Tentativa de integração local em Chromium conseguiu abrir lobby do anfitrião, mas o canal WebRTC dos convidados excedeu o tempo limite neste ambiente restrito (interface de rede indisponível para Node). Não é uma comprovação de funcionamento ponta a ponta. Testar Android e iOS reais, primeiro na mesma Wi-Fi e depois em redes distintas. GitHub Pages requer seleção da fonte GitHub Actions no repositório e execução bem-sucedida do workflow. As execuções remotas #2/#3 falharam no checkout (cliente SHA-1, servidor SHA-256). O workflow agora identifica o formato do SHA do evento, inicializa o Git nesse formato, baixa o commit exato e verifica HEAD. Simulação local de ambos os formatos aprovada. Execução #4 aprovada integralmente no GitHub Actions, inclusive implantação Pages. URL: https://gabrielogaier.github.io/amado-cartas-online/.
 
 ## Riscos e pendências
 - Regras são uma referência regional proposta; validar com usuário antes de implementar a variante específica.
@@ -28,4 +28,4 @@ Testes unitários do motor/sala aprovados (4 casos); build Vite aprovado; npm au
 - Novas regras exigirão módulo de jogo e UI apropriada; sem modo nativo de loja ou APK nesta etapa.
 
 ## Próximo passo
-Ativar Pages e testar duas e quatro pessoas; registrar incidentes de conectividade e confirmar regras específicas. Depois implementar persistência/migração e outras modalidades conforme prioridade.
+Testar duas e quatro pessoas no Pages; registrar incidentes de conectividade e confirmar regras específicas. Depois implementar persistência/migração e outras modalidades conforme prioridade.
