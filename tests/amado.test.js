@@ -35,7 +35,7 @@ test('Amado padrão: distribuição sem lixo inicial, sorteio, troca inicial e p
   assert.equal(v.hands,undefined);assert.equal(v.stock,undefined);assert.equal(v.dead,undefined);assert.equal(v.rulesId,AMADO_ID);
  }
 });
-test('sequências com 2 natural, jogo trancado e canastra de ases',()=>{
+test('sequências com 2 natural, curinga móvel e canastra de ases',()=>{
  const clean=arrangeAmadoMeld(seq(['2','3','4','5','6','7','8']));
  const low=arrangeAmadoMeld(seq(['A','2','3','4','5','6','7']));
  assert.equal(low.clean,true);assert.equal(amadoMeldInfo(low.cards).bonus,200);
@@ -48,14 +48,61 @@ test('sequências com 2 natural, jogo trancado e canastra de ases',()=>{
  assert.equal(clean.clean,true);assert.equal(amadoMeldInfo(clean.cards).bonus,200);
  const dirty=arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2')]);
  assert.equal(arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2','♥')]),null);
- assert.equal(dirty.clean,false);assert.equal(dirty.locked,true);assert.equal(amadoMeldInfo(dirty.cards).bonus,100);
+ assert.equal(dirty.clean,false);assert.equal(dirty.locked,false);assert.equal(amadoMeldInfo(dirty.cards).bonus,100);
  assert.equal(arrangeAmadoMeld([card('5','♠'),card('5','♥'),card('5','♦')]),null);
  assert.equal(arrangeAmadoMeld([aces[0],aces[1],card('2')]),null);
  assert.equal(amadoMeldInfo(arrangeAmadoMeld(aces.slice(0,7)).cards).bonus,200);
  let s=fixture();s.phase='play';s.teams[0].melds=[dirty.cards];s.hands.p0=[card('10'),card('J')];
+ assert.equal(applyAction(s,'p0',{type:'meld',ids:[card('10').id],index:0}).teams[0].melds[0].length,8);
+ s.config.lockWild=true; // Optional previous rule still works when explicitly selected.
  const before=JSON.stringify(s);assert.throws(()=>applyAction(s,'p0',{type:'meld',ids:[card('10').id],index:0}),/trancado/);assert.equal(JSON.stringify(s),before);
+ s.config.lockWild=false;
  s.teams[0].melds=[clean.cards];s.hands.p0=[card('9'),card('J')];
  assert.equal(applyAction(s,'p0',{type:'meld',ids:[card('9').id],index:0}).teams[0].melds[0].length,8);
+});
+test('2 curinga em 5-2-6 pode subir, descer e virar canastra limpa',()=>{
+ const s=fixture();s.phase='play';s.drawSource='stock';s.hands.p0=[...seq(['5','2','6','8','7','4','3']),card('J','♥')];
+ let t=applyAction(s,'p0',{type:'meld',ids:ids(seq(['5','2','6'])),index:null});
+ assert.equal(amadoMeldInfo(t.teams[0].melds[0]).locked,false);
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['2','5','6']);
+ t=applyAction(t,'p0',{type:'meld',ids:ids(seq(['8'])),index:0});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['5','6','2','8']);
+ t=applyAction(t,'p0',{type:'meld',ids:ids(seq(['7','4'])),index:0});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['2','4','5','6','7','8']);
+ t=applyAction(t,'p0',{type:'meld',ids:ids(seq(['3'])),index:0});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['2','3','4','5','6','7','8']);
+ assert.equal(amadoMeldInfo(t.teams[0].melds[0]).clean,true);
+ assert.equal(amadoMeldInfo(t.teams[0].melds[0]).bonus,200);
+});
+test('descarte de 2 tranca apenas o lixo para o próximo jogador, inclusive se a compra for livre',()=>{
+ for(const justifiedDiscard of [true,false]){
+  let s=fixture({justifiedDiscard});s.phase='play';s.drawSource='stock';
+  s.hands.p0=[card('2'),card('J','♥')];s.hands.p1=[...seq(['5','6']),card('4')];
+  s.hands.p2=[card('3'),card('5','♠',1),card('K','♥')];
+  let t=applyAction(s,'p0',{type:'discard',id:card('2').id});
+  assert.equal(t.turn,1);assert.equal(projectGame(t,'p1').discardBlocked,true);
+  const buy={type:'buyDiscard',groups:[{ids:ids(seq(['5','6'])),index:null,includeTop:true}]};
+  const before=JSON.stringify(t);
+  assert.throws(()=>applyAction(t,'p1',{type:'draw',source:'discard'}),/trancada/);
+  if(justifiedDiscard)assert.throws(()=>applyAction(t,'p1',buy),/trancada/);
+  assert.equal(JSON.stringify(t),before);
+  t=applyAction(t,'p1',{type:'draw',source:'stock'});
+  t=applyAction(t,'p1',{type:'discard',id:card('4').id});
+  assert.equal(t.turn,2);assert.equal(projectGame(t,'p2').discardBlocked,false);
+  t=applyAction(t,'p2',justifiedDiscard?{type:'buyDiscard',groups:[{ids:ids([card('3'),card('5','♠',1)]),index:null,includeTop:true}]}:{type:'draw',source:'discard'});
+  assert.equal(t.drawSource,'discard');assert.ok(t.hands.p2.some(x=>x.id===card('2').id));
+ }
+ const s=fixture({lockDiscardTwo:false,justifiedDiscard:false});
+ s.discard=[card('2')];assert.equal(projectGame(s,'p0').discardBlocked,false);
+ assert.equal(applyAction(s,'p0',{type:'draw',source:'discard'}).drawSource,'discard');
+});
+test('retomar sala antiga mantém as regras escolhidas antes da nova regra padrão',()=>{
+ const room=new Room({name:'Host',mode:2,config:{lockWild:true},code:'TEST'});
+ room.add('Convidado');room.act(room.host.id,room.revision,{type:'start'});
+ const snap=room.snapshot();delete snap.config.lockDiscardTwo;delete snap.state.config.lockDiscardTwo;
+ const restored=Room.restore(snap);
+ assert.equal(restored.config.lockWild,true);assert.equal(restored.config.lockDiscardTwo,false);
+ assert.deepEqual(restored.state.config,restored.config);
 });
 test('lixo fechado: compra justificada apenas com topo, nova sequência e encaixe',()=>{
  let s=fixture();s.discard=[card('K','♥'),card('4')];s.hands.p0=[card('3'),card('5'),card('J')];

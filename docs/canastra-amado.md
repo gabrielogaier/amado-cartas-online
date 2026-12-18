@@ -13,7 +13,7 @@ Regulamento da modalidade principal, baseado nas regras da Canastra do Seu Amado
 ## Jogos e curingas
 - Três ou mais cartas do mesmo naipe em sequência; o ás pode valer 1 antes do 2 ou 14 depois do rei. A sequência tem no máximo 13 cartas e apenas um ás, na ponta inferior ou superior. Não há sequência circular K-A-2. Trincas são permitidas apenas de ases, sem curinga; um jogo de ases pode crescer até oito cartas.
 - O 2 funciona como curinga, substituindo uma carta da sequência, exclusivamente do mesmo naipe. Um jogo de sequência aceita apenas um 2; na posição natural de 2 e do mesmo naipe, não é considerado curinga.
-- Um 2 fora da posição natural tranca imediatamente o jogo; não se pode adicionar ou deslocar cartas até o fim da rodada. O 2 natural não tranca.
+- O 2 usado como curinga não tranca o jogo baixado. Por exemplo, é permitido baixar 5, 2, 6 do mesmo naipe; o motor organiza o 2 na posição válida e o reposiciona para cima ou para baixo ao completar o jogo. Se voltar à posição natural, a sequência fica limpa e pode formar uma canastra limpa.
 - Sete ou mais cartas em sequência ou sete ou mais ases constituem uma canastra.
 - Limpa: sem curinga, inclusive com 2 natural. Suja: somente quando o 2 do mesmo naipe está fora da posição natural e substitui outra carta.
 
@@ -21,6 +21,7 @@ Regulamento da modalidade principal, baseado nas regras da Canastra do Seu Amado
 - Compre uma carta do monte, baixe ou complete jogos opcionais e descarte uma carta. O descarte passa a vez e não pode ser desfeito.
 - Na primeira compra da rodada, o mão pode descartar a carta recém-comprada e comprar outra uma única vez, antes de baixar jogos.
 - O lixo contém os descartes e apenas seu topo é visível.
+- Se um jogador descartar um 2, a mesa (lixo) fica trancada para o próximo jogador: nem mesmo uma compra justificada é permitida. Ele deve comprar do monte. Ao descartar uma carta diferente de 2, libera o lixo para o jogador seguinte. Se descartar outro 2, tranca novamente.
 - Para comprar o lixo, justifique imediatamente o topo: use pelo menos duas cartas da mão num novo jogo válido ou encaixe o topo diretamente num jogo da própria dupla.
 - A compra e a justificação constituem uma ação única. Só depois da validação, as demais cartas do lixo vão para a mão do comprador.
 - Na versão digital, selecione as cartas e toque no lixo, ou use “+ topo” junto de um jogo disponível.
@@ -58,4 +59,4 @@ Se tentar uma combinação válida abaixo do mínimo, não baixa nenhuma carta e
 - O primeiro distribuidor é sorteado; os seguintes giram à direita. Nenhuma carta do sorteio interfere no baralho real.
 - A abertura do Buraco considera o valor das cartas, sem bônus de canastra; a punição ocorre ao confirmar grupos válidos que somam menos que a exigência.
 - Se um morto já virou monte, a equipe que ainda não retirou morto deve manter uma carta na mão até poder pegá-lo ou até o fim da rodada.
-- Os ajustes disponíveis antes de criar a sala incluem meta, regras de ases e 2, trancamento, compra/visibilidade do lixo, requisitos de batida, troca da primeira carta, reaproveitamento e multa do morto, Buraco e bônus de pontuação. Não é permitido mudar as regras durante a partida.
+- Os ajustes disponíveis antes de criar a sala incluem meta, regras de ases e 2, trancamento opcional de jogos com curinga e trancamento por descarte de 2, compra/visibilidade do lixo, requisitos de batida, troca da primeira carta, reaproveitamento e multa do morto, Buraco e bônus de pontuação. Não é permitido mudar as regras durante a partida.

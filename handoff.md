@@ -8,7 +8,7 @@ JavaScript ES modules, Vite, PeerJS/WebRTC e relay HTTPS opcional, PWA com manif
 
 ## Funcional
 - Lobby com código criptograficamente aleatório de 96 bits, link/compartilhamento, apelido, assentos e escolha da meta.
-- Motor Canastra do Amado: sorteio de distribuidor, troca da primeira carta, lixo fechado justificado, trincas de ases, curinga que tranca, 2 natural, morto direto/indireto, batida limpa sem lixo, Buraco 75/90, pontuação, rodadas e revanche. Motor aberto inicial preservado para referência.
+- Motor Canastra do Amado: sorteio de distribuidor, troca da primeira carta, lixo fechado justificado, trincas de ases, curinga móvel do mesmo naipe, 2 natural, descarte de 2 que tranca o lixo, morto direto/indireto, batida limpa sem lixo, Buraco 75/90, pontuação, rodadas e revanche. Motor aberto inicial preservado para referência.
 - Configuração de regras/valores antes da sala, validada pelo host e disponível aos convidados; regulamento consultável no app. Protocolo v2 incompatível com v1.
 - Duplas alternadas, jogos compartilhados, mãos privadas, validação e projeção por jogador.
 - Protocolo v3, heartbeat, reconexão automática, lugares reservados no lobby e na partida. Snapshot do anfitrião e token do convidado ficam no navegador; retomada após reload. Sem migração de host.
@@ -21,7 +21,7 @@ Ver README e docs/canastra-amado.md (principal; docs/canastra.md é a referênci
 Testes unitários do motor/sala aprovados (11 casos, incluindo 7 da variante Amado); build Vite aprovado; npm audit sem vulnerabilidades reportadas após atualização do Vite. Tentativa de integração local em Chromium conseguiu abrir lobby do anfitrião, mas o canal WebRTC dos convidados excedeu o tempo limite neste ambiente restrito (interface de rede indisponível para Node). Não é uma comprovação de funcionamento ponta a ponta. Testar Android e iOS reais, primeiro na mesma Wi-Fi e depois em redes distintas. GitHub Pages requer seleção da fonte GitHub Actions no repositório e execução bem-sucedida do workflow. As execuções remotas #2/#3 falharam no checkout (cliente SHA-1, servidor SHA-256). O workflow agora identifica o formato do SHA do evento, inicializa o Git nesse formato, baixa o commit exato e verifica HEAD. Simulação local de ambos os formatos aprovada. Execução #4 aprovada integralmente no GitHub Actions, inclusive implantação Pages. URL: https://gabrielogaier.github.io/amado-cartas-online/.
 
 ## Riscos e pendências
-- Variante Amado implementada a partir do regulamento fornecido e das confirmações sobre trancamento, Buraco e batida com a mesa. Decisões digitais restantes descritas no regulamento; validar em partidas reais.
+- Variante Amado implementada a partir do regulamento fornecido e das confirmações sobre curinga, descarte de 2, Buraco e batida com a mesa. Decisões digitais restantes descritas no regulamento; validar em partidas reais.
 - Conexão pública e relay sem SLA; se necessário, operar TURN com credenciais temporárias. Não gravar segredos em código/Pages.
 - Host é confiável, não há solução anti-trapaça criptográfica. Convites são segredos de acesso temporários, não devem ser publicados.
 - Estado oficial persistido localmente por até sete dias. Fechar/recarregar pausa e permite retomar no mesmo navegador, desde que o armazenamento seja preservado. iOS pode suspender abas.
@@ -37,9 +37,16 @@ A variante Amado foi publicada: Publicar PWA #5 (50352325920), build e deploy ap
 
 ## Atualização de conectividade e regras (2026-12-18)
 
-- Regra principal: 2 curinga apenas do mesmo naipe; 2 natural não tranca nem torna a canastra suja; 2 deslocado tranca, e a batida exige canastra limpa. Ás baixo (1) ou alto (14), apenas um por sequência, no máximo 13 cartas. Trincas de ases mantidas.
+- Regra principal: 2 curinga apenas do mesmo naipe; 2 natural não tranca nem torna a canastra suja; 2 deslocado pode ser reposicionado ao completar o jogo; só o 2 descartado tranca o lixo para o próximo jogador. A batida exige canastra limpa. Ás baixo (1) ou alto (14), apenas um por sequência, no máximo 13 cartas. Trincas de ases mantidas.
 - Cliente tenta WebRTC normal e TURN-only alternadamente, com candidatos TCP adicionais dos endpoints públicos padrão da biblioteca. Heartbeat e retry com backoff; sem garantia de atravessar todo firewall.
 - Relay HTTPS opcional com envelopes AES-GCM e caixas autenticadas, in-memory, sem dependência de conta nova. O usuário preferiu evitar criar conta; nenhum serviço público foi ativado. Alternativa de execução em infraestrutura Tailscale existente em docs/relay.md. GitHub Pages permanece WebRTC por padrão enquanto AMADO_RELAY_URL não for definida.
 - Validação local: restauração do snapshot para dois e quatro assentos; autenticação do relay; partidas 1x1/2x2 via HTTP local com retomada automática. Confirmar funcionamento entre celulares e redes externas.
 
 Publicação #6 (50358703351) concluída com sucesso; a página pública abriu e exibiu as regras corrigidas (um único ás por sequência). A conexão WebRTC entre redes externas continua pendente de validação real.
+
+
+## Correção da regra do 2 (2026-12-18)
+- Padrão vigente para novas salas: lockWild desativado, lockDiscardTwo ativado. O curinga permanece restrito ao mesmo naipe; a sequência 5, 2, 6 é válida e o motor rearranja automaticamente o 2 ao completar o jogo. Se chegar à posição natural, a canastra fica limpa.
+- O topo do lixo sendo 2 impede compra livre e justificada para o próximo jogador. O monte continua utilizável; o descarte seguinte libera o lixo quando não é outro 2. A projeção pública informa discardBlocked, que desabilita a compra e o uso do topo na UI.
+- Salas antigas recuperadas preservam as configurações anteriores (não se alteram regras durante uma partida). A regra alternativa de trancar jogos com curinga continua disponível apenas na personalização.
+- Validação local atual: 18 testes passaram e build aprovado. Deploy desta revisão ainda não confirmado; partidas reais em celulares permanecem pendentes.

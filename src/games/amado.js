@@ -39,13 +39,16 @@ export function arrangeAmadoMeld(cards,c=AMADO_DEFAULT){
   return null;
 }
 export function amadoMeldInfo(cards,c=AMADO_DEFAULT){
-  // State stores the canonical placement of every 2. Do not reinterpret a
-  // previously placed wildcard when deciding whether the meld is locked.
+  // The current canonical placement determines whether the 2 is natural.
+  // Extending the meld may rearrange a wildcard into its natural position.
   const wild=cards.find(x=>x.rank==='2');
   const natural=cards.find(x=>x.rank!=='2');
   const i=cards.indexOf(wild);
   const clean=!wild||(c.naturalTwo&&wild.suit===natural?.suit&&cards[i+1]?.rank==='3'&&(i===0||(i===1&&cards[0].rank==='A')));
   return {clean,locked:!clean&&c.lockWild,kind:cards.every(x=>x.rank==='A')?'aces':'sequence',bonus:cards.length>=7?(clean?c.cleanBonus:c.dirtyBonus):0};
+}
+export function discardBlocked(s){
+  return !!s.config.lockDiscardTwo&&s.discard.at(-1)?.rank==='2';
 }
 function lottery(players,random){
   const pile=shuffle(createDeck(1),random);
@@ -175,6 +178,7 @@ export function applyAction(state,playerId,action){
       s.drawSource='stock';s.firstDrawId=s.firstDrawAvailable?drawn.id:null;
       s.lastAction=`${p.name} comprou do monte.`;
     }else if(action.source==='discard'){
+      if(discardBlocked(s))fail('A mesa está trancada pelo 2 descartado. Compre do monte.');
       if(c.justifiedDiscard)fail('Selecione cartas ou um jogo para justificar o topo do lixo.');
       if(!s.discard.length)fail('O lixo está vazio.');
       hand.push(...s.discard.splice(0));s.drawSource='discard';s.firstDrawAvailable=false;s.firstDrawId=null;
@@ -184,6 +188,7 @@ export function applyAction(state,playerId,action){
   }
   if(action.type==='buyDiscard'){
     if(s.phase!=='draw'||!c.justifiedDiscard||!s.discard.length)fail('Não é possível comprar o lixo agora.');
+    if(discardBlocked(s))fail('A mesa está trancada pelo 2 descartado. Compre do monte.');
     const top=s.discard.at(-1);
     if(!applyGroups(s,p,action.groups,top))return s;
     s.discard.pop();s.hands[p.id].push(...s.discard.splice(0));
@@ -208,6 +213,7 @@ export function applyAction(state,playerId,action){
   if(action.type==='discard'){
     const index=hand.findIndex(x=>x.id===action.id);if(index<0)fail('Selecione uma carta da sua mão.');
     s.discard.push(hand.splice(index,1)[0]);s.lastAction=`${p.name} descartou.`;
+    if(discardBlocked(s))s.lastAction=`${p.name} descartou um 2 e trancou a mesa para o próximo jogador.`;
     if(emptyHand(s,p,true))return s;
     advance(s);return s;
   }
@@ -217,7 +223,7 @@ export function projectGame(s,id){
   const me=s.players.find(x=>x.id===id);if(!me)fail('Jogador não autorizado.');
   return {rulesId:AMADO_ID,config:s.config,players:s.players.map(p=>({...p,count:s.hands[p.id].length})),
     hand:s.hands[id],team:me.team,turnId:s.players[s.turn].id,phase:s.phase,status:s.status,
-    stockCount:s.stock.length,deadCount:s.dead.length,discardCount:s.discard.length,discard:s.config.hiddenDiscard?s.discard.slice(-1):s.discard,
+    stockCount:s.stock.length,deadCount:s.dead.length,discardCount:s.discard.length,discardBlocked:discardBlocked(s),discard:s.config.hiddenDiscard?s.discard.slice(-1):s.discard,
     teams:s.teams,scores:s.scores,target:s.target,round:s.round,result:s.result,winner:s.winner,lastAction:s.lastAction,
     dealerId:s.players[s.dealer].id,firstPlayerId:s.players[s.firstPlayer].id,
     canExchange:s.players[s.turn].id===id&&s.firstDrawAvailable&&s.firstDrawId!==null};

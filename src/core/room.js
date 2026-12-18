@@ -40,10 +40,14 @@ export class Room {
       revision:this.revision,players:this.players,state:this.state,hostId:this.host.id});
   }
   static restore(data) {
-    const room=new Room({name:data.players[0].name,mode:data.mode,target:data.target,gameId:data.gameId,code:data.code,config:data.config});
+    // Keep existing saved rooms on the rules selected at their creation.
+    const config=data.gameId===AMADO_ID?{lockDiscardTwo:false,...data.config}:data.config;
+    const room=new Room({name:data.players[0].name,mode:data.mode,target:data.target,gameId:data.gameId,code:data.code,config});
     assert(Array.isArray(data.players)&&data.players.length<=data.mode&&data.players[0].id===data.hostId,'Sessão salva inválida.');
     room.players=structuredClone(data.players).map(p=>({...p,online:p.id===data.hostId}));
-    room.host=room.players[0];room.state=structuredClone(data.state);room.revision=data.revision+1;
+    room.host=room.players[0];room.state=structuredClone(data.state);
+    if(room.state&&data.gameId===AMADO_ID)room.state.config={...room.config};
+    room.revision=data.revision+1;
     return room;
   }
   remove(id,guestId) {

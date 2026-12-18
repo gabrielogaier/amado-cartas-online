@@ -1,6 +1,6 @@
 export const AMADO_ID='canastra-amado-v1';
 export const AMADO_DEFAULT=Object.freeze({
-  target:3000, aceSets:true, naturalTwo:true, lockWild:true, wildSameSuit:true,
+  target:3000, aceSets:true, naturalTwo:true, lockWild:false, wildSameSuit:true, lockDiscardTwo:true,
   justifiedDiscard:true, hiddenDiscard:true, requireClean:true, noFinishFromDiscard:true,
   firstExchange:true, recycleDead:true, pendingDeadPenalty:true, penalizeExhaustedHands:false,
   buraco:true, buracoThreshold:1500, openingMin:75, penaltyMin:90,
@@ -9,7 +9,8 @@ export const AMADO_DEFAULT=Object.freeze({
 export const AMADO_OPTIONS=[
   ['aceSets','Permitir trincas exclusivamente de ases'],
   ['naturalTwo','2 do mesmo naipe na posição natural fica limpo'],
-  ['lockWild','Curinga fora da posição natural tranca o jogo'],
+  ['lockWild','Trancar jogos com 2 curinga (regra alternativa)'],
+  ['lockDiscardTwo','Trancar o lixo para o próximo jogador quando descartar um 2'],
   ['wildSameSuit','Exigir curinga do mesmo naipe'],
   ['justifiedDiscard','Exigir compra justificada do lixo'],
   ['hiddenDiscard','Mostrar apenas o topo do lixo'],
@@ -61,9 +62,10 @@ export function ruleSummary(c=AMADO_DEFAULT) {
       'Compre uma carta do monte ou o lixo, baixe/complete jogos e descarte uma carta para passar a vez. O descarte não pode ser desfeito.',
       c.firstExchange?'Apenas o mão da rodada pode descartar a primeira carta que comprou do monte e comprar outra uma única vez, antes de baixar jogos.':'Não há troca da primeira carta comprada.',
       c.hiddenDiscard?'Somente o topo do lixo é visível; as cartas inferiores permanecem ocultas.':'Todas as cartas do lixo ficam visíveis.',
+      c.lockDiscardTwo?'Descartar um 2 tranca a mesa (lixo) para o próximo jogador, que precisa comprar do monte. A mesa volta a ficar disponível quando outro jogador descarta uma carta diferente de 2.':'Descartar um 2 não impede a compra do lixo.',
       c.justifiedDiscard?'A compra do lixo exige usar imediatamente seu topo com pelo menos duas cartas da mão num novo jogo ou encaixá-lo em um jogo existente. Só depois o resto do lixo vai para a mão.':'A compra do lixo é livre e recolhe todas as cartas.',
       'Jogos têm três ou mais cartas em sequência do mesmo naipe, com ás como 1 antes do 2 ou como 14 depois do rei. A sequência tem no máximo 13 cartas, com apenas um ás, em uma das pontas. Não há sequência circular K-A-2. '+(c.aceSets?'Trincas e jogos de ases são permitidos, sem curinga.':'Trincas não são permitidas.'),
-      'Cada sequência aceita até um 2. '+(c.naturalTwo?'O 2 do mesmo naipe na posição de 2 é natural. ':'Todo 2 funciona como curinga. ')+(c.wildSameSuit?'O curinga deve ser do mesmo naipe. ':'O 2 curinga pode ter outro naipe. ')+(c.lockWild?'O 2 fora da posição natural tranca o jogo imediatamente; não se pode completá-lo.':'É permitido completar jogos com curinga conforme a sequência válida.'),
+      'Cada sequência aceita até um 2. '+(c.naturalTwo?'O 2 do mesmo naipe na posição de 2 é natural. ':'Todo 2 funciona como curinga. ')+(c.wildSameSuit?'O curinga deve ser do mesmo naipe. ':'O 2 curinga pode ter outro naipe. ')+(c.lockWild?'O 2 fora da posição natural tranca o jogo imediatamente; não se pode completá-lo.':'O 2 curinga não tranca o jogo; pode ser deslocado para cima ou para baixo ao completar a sequência.'+(c.naturalTwo?' Se voltar à posição natural com o mesmo naipe, o jogo fica limpo.':'')),
       'Canastra tem sete ou mais cartas em sequência'+(c.aceSets?' ou sete ou mais ases':'')+'. É limpa sem curinga (incluindo um 2 na posição natural, se permitido). '+(c.naturalTwo&&c.wildSameSuit?'Só é suja se o 2 ocupar uma posição diferente da natural.':'É suja quando o 2 atuar como curinga.')
     ]],
     ['Morto e batida',[

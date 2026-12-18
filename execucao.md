@@ -37,3 +37,11 @@
 - Validações locais: 15 testes do motor, snapshot, autenticação/cifragem e sessões HTTP locais 1x1/2x2 com retomada automática; build. Sem teste real de firewall ou rede móvel externa. Relay público não configurado.
 
 - Publicação confirmada: Publicar PWA #6 (50358703351), 15 testes, build e deploy aprovados. Na página pública, conferidos o texto de recuperação e as regras atualizadas do 2, ás e batida. O teste Chromium local da interface não foi executado por ausência do binário; a integração Node local 1x1/2x2 aprovou. O WebRTC entre aparelhos reais continua pendente.
+
+
+## 2026-12-18 | Correção do curinga e trancamento da mesa
+- Objetivo: distinguir o 2 usado em uma sequência do 2 descartado.
+- Implementado: o padrão não tranca jogos com 2 curinga do mesmo naipe, permitindo acrescentar cartas e reposicionar o curinga automaticamente, inclusive na posição natural para limpar a canastra. O exemplo 5, 2, 6 é válido. Somente o descarte de um 2 tranca a compra do lixo no próximo turno; o descarte seguinte, se não for 2, libera a mesa. Host valida as duas modalidades de compra; a interface sinaliza e desabilita o lixo e a justificação por topo.
+- A sala personalizada conserva a opção alternativa de trancar jogos com curinga e permite configurar a trava do lixo. Partidas salvas na versão anterior preservam suas regras; as novas salas usam o padrão corrigido.
+- Arquivos: src/games/amado.js, src/games/amado-rules.js, src/main.js, src/core/room.js, tests/amado.test.js, docs/canastra-amado.md, README.md, handoff.md e execucao.md.
+- Validação local: 18 testes aprovados, incluindo movimentação do 2 para os dois lados, conversão em canastra limpa, bloqueio/liberação do lixo justificado e livre e recuperação de regras de salas antigas. Build Vite aprovado. Teste em aparelho real e deploy desta revisão pendentes.
