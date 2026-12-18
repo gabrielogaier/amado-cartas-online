@@ -10,3 +10,8 @@
 
 ## 2026-12-18 | Publicação inicial
 - Código publicado na main e conferido pela API e no repositório público. A primeira execução do workflow falhou no checkout: runner não conseguiu buscar o SHA do evento; nenhuma etapa de build remoto foi executada. Ajuste: checkout explícito da branch main e credenciais não persistidas. Pages ainda deve ser habilitado no painel autenticado do repositório.
+
+## 2026-12-18 | Corrige checkout do workflow #3
+- O log do job build confirmou falha anterior ao npm: `fatal: mismatched algorithms: client sha1; server sha256`. O checkout padrão inicializava o Git com SHA-1; o servidor usa SHA-256.
+- Alterado somente o checkout em .github/workflows/pages.yml: inicialização explícita compatível com SHA-1/SHA-256, fetch do commit exato do evento, validação de HEAD e sem credenciais persistidas. Mantidas etapas de npm, testes, build e deploy.
+- Validação local: simulação do checkout em repositórios temporários SHA-1 e SHA-256 passou nos dois formatos. Execução remota do novo workflow pendente de confirmação.
