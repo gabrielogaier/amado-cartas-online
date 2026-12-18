@@ -44,7 +44,7 @@ O build fica em `dist/`. Para abrir em celulares, publique por HTTPS; HTTP em um
 3. Em Actions > Publicar PWA > Run workflow, execute para a branch main.
 4. Aguarde o deployment e acesse o endereço informado pelo GitHub Pages.
 
-O Pages apenas entrega os arquivos estáticos. O aplicativo utiliza PeerJS Cloud como sinalização e STUN público para negociar um canal WebRTC direto; o processamento e as cartas ficam no navegador anfitrião. Redes com CGNAT/NAT restritivo ou bloqueios podem exigir TURN. Não há TURN configurado nem promessa de conectividade universal.
+O Pages apenas entrega os arquivos estáticos. O aplicativo utiliza PeerJS Cloud como sinalização e os servidores ICE públicos padrão da biblioteca (STUN e tentativa de TURN compartilhado). O processamento e o estado oficial ficam no navegador anfitrião. Redes com CGNAT/NAT restritivo ou bloqueios podem exigir um TURN dedicado. O relay público é experimental, sem garantia de disponibilidade ou conectividade universal.
 
 ## Estrutura
 
@@ -60,9 +60,9 @@ O Pages apenas entrega os arquivos estáticos. O aplicativo utiliza PeerJS Cloud
 
 - Nenhuma conta, senha, analytics, banco remoto de partidas ou servidor do proprietário.
 - O código de sala é um convite aleatório; compartilhe somente com pessoas conhecidas. Não o publique. A sinalização recebe um identificador derivado do código.
-- Apenas a mão do próprio jogador e o estado público da mesa são enviados ao cliente, por WebRTC. A sinalização e os mecanismos ICE podem conhecer IPs/metadados de conexão.
+- Apenas a mão do próprio jogador e o estado público da mesa são enviados ao cliente, por WebRTC. A sinalização e os mecanismos ICE podem conhecer IPs/metadados de conexão; quando TURN é usado, ele intermedeia tráfego WebRTC criptografado.
 - O anfitrião é a autoridade confiável; uma versão alterada do app do anfitrião pode trapacear. Não utilizar para apostas.
-- Nenhum token de TURN de longa duração ou chave deve entrar no bundle, no Git ou em arquivos estáticos. Para uso em redes restritivas, a integração TURN deverá emitir credenciais temporárias por canal seguro.
+- Nenhum token privado de TURN de longa duração ou chave privada deve entrar no bundle, no Git ou em arquivos estáticos. Para uso em redes restritivas, a integração TURN deverá emitir credenciais temporárias por canal seguro.
 - Sem persistência de partida, migração de anfitrião ou garantia de execução em segundo plano.
 - PeerJS Cloud é infraestrutura de terceiros, sujeita a disponibilidade e limites. Para produção, escolher sinalização e relays adequados.
 
