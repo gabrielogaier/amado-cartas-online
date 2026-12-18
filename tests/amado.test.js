@@ -118,6 +118,36 @@ test('lixo fechado: compra justificada apenas com topo, nova sequência e encaix
  t=applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:[],index:0,includeTop:true}]});
  assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['4','5','6','7']);
 });
+test('compra do lixo encaixa topo com cartas da mão ou abre jogo de três cartas contando o topo',()=>{
+ let s=fixture();s.discard=[card('K','♥'),card('8')];
+ s.hands.p0=[card('7'),card('J','♥')];s.teams[0].melds=[seq(['4','5','6'])];
+ const before=JSON.stringify(s);
+ // The top cannot fill the gap on its own, but 7 from the hand bridges it.
+ assert.throws(()=>applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:[],index:0,includeTop:true}]}),/sequência/);
+ assert.throws(()=>applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:[card('7').id],index:null,includeTop:true}]}),/3 cartas/);
+ assert.equal(JSON.stringify(s),before);
+ let t=applyAction(s,'p0',{type:'buyDiscard',groups:[{ids:[card('7').id],index:0,includeTop:true}]});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['4','5','6','7','8']);
+ assert.deepEqual(ids(t.hands.p0),ids([card('J','♥'),card('K','♥')]));
+ assert.equal(t.drawSource,'discard');assert.equal(t.phase,'play');
+});
+test('Buraco: topo do lixo é uma carta normal e completa exatamente os 75 pontos',()=>{
+ const s=fixture();s.teams[0].openingRequired=75;
+ const a=aces.slice(0,3);
+ s.discard=[card('2','♥'),card('10','♦')];
+ s.hands.p0=[...a,...seq(['8','9'],'♦'),card('K','♥')];
+ const groups=[{ids:ids(seq(['8','9'],'♦')),index:null,includeTop:true},{ids:ids(a),index:null}];
+ const t=applyAction(s,'p0',{type:'buyDiscard',groups});
+ assert.equal(t.teams[0].openingRequired,0);
+ assert.equal(t.teams[0].melds.length,2);
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['8','9','10']);
+ assert.deepEqual(ids(t.hands.p0),ids([card('K','♥'),card('2','♥')]));
+ assert.equal(t.phase,'play');assert.equal(t.drawSource,'discard');assert.equal(t.discard.length,0);
+ const raised=structuredClone(s);raised.teams[0].openingRequired=90;
+ const failed=applyAction(raised,'p0',{type:'buyDiscard',groups});
+ assert.equal(failed.phase,'draw');assert.equal(failed.teams[0].openingRequired,90);
+ assert.deepEqual(failed.discard,raised.discard);assert.deepEqual(failed.hands,raised.hands);
+});
 test('Buraco: primeira baixada conjunta de um jogador, erro eleva 75 para 90 sem mover cartas',()=>{
  let s=fixture();s.scores=[1500,1499];s=beginRound(s);s.turn=0;s.phase='play';
  assert.equal(s.teams[0].openingRequired,75);assert.equal(s.teams[1].openingRequired,0);

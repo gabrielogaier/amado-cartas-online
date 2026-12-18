@@ -50,3 +50,8 @@ Publicação #6 (50358703351) concluída com sucesso; a página pública abriu e
 - O topo do lixo sendo 2 impede compra livre e justificada para o próximo jogador. O monte continua utilizável; o descarte seguinte libera o lixo quando não é outro 2. A projeção pública informa discardBlocked, que desabilita a compra e o uso do topo na UI.
 - Salas antigas recuperadas preservam as configurações anteriores (não se alteram regras durante uma partida). A regra alternativa de trancar jogos com curinga continua disponível apenas na personalização.
 - Validação local atual: 18 testes passaram e build aprovado. Publicar PWA #7 (50362359418) concluiu com sucesso, inclusive deploy no Pages. Teste visual e partidas reais em celulares permanecem pendentes.
+
+## Compra justificada da mesa (2026-12-18)
+- Na compra justificada, o topo do lixo pode ser selecionado sem recolher antecipadamente a pilha. O jogador escolhe um jogo existente via + topo (com zero ou mais cartas adicionais da mão) ou um novo jogo via Baixar com topo (mínimo de três cartas contando o topo).
+- No Buraco, Adicionar à abertura inclui o topo no grupo e no cálculo dos pontos; o anfitrião valida o mínimo 75/90 do conjunto antes de revelar ou transferir o resto do lixo. A regra de bloqueio por descarte de 2 continua vigente.
+- Validação atual: 20 testes e compilação passaram. Quatro fluxos de eventos da UI foram simulados com DOM mínimo e motor verdadeiro. Chromium local sem binário; teste visual e aparelhos reais pendentes. Deploy ainda não confirmado.

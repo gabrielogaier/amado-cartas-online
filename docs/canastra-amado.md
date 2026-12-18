@@ -22,9 +22,9 @@ Regulamento da modalidade principal, baseado nas regras da Canastra do Seu Amado
 - Na primeira compra da rodada, o mão pode descartar a carta recém-comprada e comprar outra uma única vez, antes de baixar jogos.
 - O lixo contém os descartes e apenas seu topo é visível.
 - Se um jogador descartar um 2, a mesa (lixo) fica trancada para o próximo jogador: nem mesmo uma compra justificada é permitida. Ele deve comprar do monte. Ao descartar uma carta diferente de 2, libera o lixo para o jogador seguinte. Se descartar outro 2, tranca novamente.
-- Para comprar o lixo, justifique imediatamente o topo: use pelo menos duas cartas da mão num novo jogo válido ou encaixe o topo diretamente num jogo da própria dupla.
+- Para comprar o lixo, justifique imediatamente o topo: o topo vale como uma carta normal. Pode formar um novo jogo válido de no mínimo três cartas (o topo mais duas ou mais da mão), ou completar um jogo da própria dupla com o topo sozinho ou acompanhado das cartas da mão necessárias para a sequência.
 - A compra e a justificação constituem uma ação única. Só depois da validação, as demais cartas do lixo vão para a mão do comprador.
-- Na versão digital, selecione as cartas e toque no lixo, ou use “+ topo” junto de um jogo disponível.
+- Na versão digital, toque no topo do lixo para selecioná-lo. Para abrir um novo jogo, selecione também as cartas da mão e toque em “Baixar com topo” (ou “Adicionar à abertura” no Buraco). Para completar um jogo, use “+ topo” no jogo desejado, selecionando cartas da mão adicionais se necessárias.
 
 ## Morto e batida
 - Cada dupla tem direito a um morto. Para pegar o morto não é necessária uma canastra.
@@ -37,7 +37,7 @@ Regulamento da modalidade principal, baseado nas regras da Canastra do Seu Amado
 - Quando há batida, descontam-se as cartas que sobraram nas mãos. Se as cartas acabarem sem batida, não existe desconto das cartas da mão.
 
 ## Buraco
-Ao atingir 1.500 pontos acumulados, a primeira baixada de uma dupla na rodada deve somar pelo menos 75 pontos em valor de cartas. Um único jogador realiza essa baixada de uma só vez; pode reunir vários jogos. Os pontos não são acumulados entre jogadores nem entre turnos.
+Ao atingir 1.500 pontos acumulados, a primeira baixada de uma dupla na rodada deve somar pelo menos 75 pontos em valor de cartas. Um único jogador realiza essa baixada de uma só vez; pode reunir vários jogos. A carta do topo do lixo usada na primeira baixada conta com seu valor normal para a abertura; as cartas ocultas do lixo não contam. Os pontos não são acumulados entre jogadores nem entre turnos.
 
 Se tentar uma combinação válida abaixo do mínimo, não baixa nenhuma carta e a exigência passa a 90 pontos. Nenhum lixo oculto é revelado numa tentativa insuficiente de compra justificada. As próximas baixadas após abrir são livres.
 

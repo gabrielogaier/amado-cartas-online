@@ -133,7 +133,7 @@ function prepareGroups(s,p,groups,top=null){
     if(chosen.some(x=>!x))fail('Use apenas cartas da sua mão.');
     if(group.includeTop===true){
       if(!top||topUsed)fail('A carta de cima do lixo só pode ser usada uma vez.');
-      if(group.index===null&&chosen.length<2)fail('Selecione pelo menos duas cartas da mão para justificar o topo.');
+      if(group.index===null&&chosen.length<2)fail('Um jogo novo precisa ter pelo menos 3 cartas no total, incluindo o topo.');
       chosen.push(top);topUsed=true;
     }
     if(!chosen.length)fail('Selecione cartas para baixar.');

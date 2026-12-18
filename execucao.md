@@ -47,3 +47,10 @@
 - Validação local: 18 testes aprovados, incluindo movimentação do 2 para os dois lados, conversão em canastra limpa, bloqueio/liberação do lixo justificado e livre e recuperação de regras de salas antigas. Build Vite aprovado. Teste em aparelho real e deploy desta revisão pendentes.
 
 - Publicação confirmada: workflow Publicar PWA #7 (50362359418) concluiu com sucesso, incluindo testes, build e deploy no GitHub Pages. Não foi realizado teste visual ou partida entre aparelhos reais nesta revisão.
+
+## 2026-12-18 | Compra justificada da mesa e abertura
+- Objetivo: tornar a carta de cima do lixo utilizável tanto em um jogo já baixado quanto em uma nova combinação, incluindo a abertura do Buraco.
+- Causa: a interface tratava o toque no lixo como tentativa imediata de novo jogo, exigindo duas cartas da mão mesmo quando o jogador pretendia completar um jogo existente; o botão + topo também descartava a seleção da mão na ação enviada ao motor.
+- Implementado: toque no topo seleciona a carta sem comprar; a interface conta o topo como uma carta selecionada, permite escolher Baixar com topo para um jogo novo (mínimo de três cartas no total) ou + topo no jogo existente, incluindo as cartas selecionadas da mão se forem necessárias. A abertura em Buraco inclui o valor normal do topo na prévia e na validação; o restante do lixo só vai para a mão após a justificação. A trava do 2 e as demais regras foram mantidas.
+- Arquivos: src/main.js, src/games/amado.js, src/games/amado-rules.js, tests/amado.test.js, docs/canastra-amado.md, README.md, handoff.md e execucao.md.
+- Validação local: 20 testes passaram e build Vite aprovado. Simulação dos eventos da interface com DOM mínimo e o motor real confirmou quatro fluxos: encaixe só com o topo, encaixe acompanhado de carta da mão, jogo novo e abertura de exatamente 75 pontos com o topo. O executável Chromium não está disponível (wrapper sem binário); não foi realizado teste visual ou multiplayer entre aparelhos reais. Deploy pendente.

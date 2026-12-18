@@ -10,12 +10,12 @@ const toast=document.getElementById('toast');
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session=null,view=null,status='Preparando conexão…',screen='home',mode=4,target=3000,name='',code='',selected=new Set(),sort='suit',noticeTimer,lastView,showRules=false,showTrash=false,sessionEpoch=0;
 let connected=false,direct=false;
-let config={...AMADO_DEFAULT},customize=false,draft=[],draftSource=null;
+let config={...AMADO_DEFAULT},customize=false,draft=[],draftSource=null,selectedTopId=null;
 const activeConfig=()=>view?.config||config;
 const activeTitle=()=>isDefaultAmado(activeConfig())?'Canastra do Amado':'Canastra personalizada';
 const configSummary=()=>`Meta de ${config.target.toLocaleString('pt-BR')} pontos · ${config.justifiedDiscard?'lixo justificado':'lixo livre'} · ${config.requireClean?'batida limpa':'batida com canastra'}`;
 const draftIds=()=>new Set(draft.flatMap(g=>g.ids));
-const clearDraft=()=>{draft=[];draftSource=null;};
+const clearDraft=()=>{draft=[];draftSource=null;selectedTopId=null;};
 const fragment=new URLSearchParams(location.hash.slice(1));
 if(fragment.has('room')) {code=normalizeCode(fragment.get('room'));screen='join';}
 function notify(message){
@@ -74,28 +74,31 @@ function planPoints(g){
 function planPanel(g,need){
  if(!draft.length)return '';
  const points=planPoints(g);
- return `<div class="opening-panel"><div class="section-head"><strong>${draftSource==='discard'?'Compra justificada e abertura':'Primeira baixada'}</strong><strong class="opening-points">${points}/${need} pts</strong></div><p class="micro">${draft.length} jogo(s) preparados. Só confirme quando atingir o mínimo; uma tentativa abaixo dele aumenta a exigência.</p><div class="draft-groups">${draft.map((group,i)=>`<div class="draft-group"><span>${group.includeTop?'Topo + ':''}${group.ids.map(id=>{const x=g.hand.find(c=>c.id===id);return x?safe(x.rank+x.suit):'';}).join(' ')}</span>${btn('Remover','removeDraft','quiet',false,`data-index="${i}"`)}</div>`).join('')}</div><div class="actions">${btn('Confirmar baixada','confirmDraft','primary')}${btn('Cancelar','cancelDraft','secondary')}</div></div>`;
+ return `<div class="opening-panel"><div class="section-head"><strong>${draftSource==='discard'?'Compra justificada e abertura':'Primeira baixada'}</strong><strong class="opening-points">${points}/${need} pts</strong></div><p class="micro">${draft.length} jogo(s) preparados. Só confirme quando atingir o mínimo; uma tentativa abaixo dele aumenta a exigência.</p><div class="draft-groups">${draft.map((group,i)=>`<div class="draft-group"><span>${group.includeTop?'Topo '+safe(g.discard.at(-1).rank+g.discard.at(-1).suit)+' + ':''}${group.ids.map(id=>{const x=g.hand.find(c=>c.id===id);return x?safe(x.rank+x.suit):'';}).join(' ')}</span>${btn('Remover','removeDraft','quiet',false,`data-index="${i}"`)}</div>`).join('')}</div><div class="actions">${btn('Confirmar baixada','confirmDraft','primary')}${btn('Cancelar','cancelDraft','secondary')}</div></div>`;
 }
 function game(){
  const g=view.game,host=view.me===view.hostId,myTurn=connected&&g.turnId===view.me&&view.ready&&g.status==='playing',canPlay=myTurn&&g.phase==='play';
  const c=g.config||AMADO_DEFAULT,need=g.teams[g.team].openingRequired||0;
  const trashBlocked=g.discardBlocked===true;
  const canJustify=myTurn&&g.phase==='draw'&&!trashBlocked&&c.justifiedDiscard&&g.discard.length>0&&!draft.length;
+ const topChosen=canJustify&&selectedTopId===g.discard.at(-1)?.id;
+ const selectedCount=selected.size+(topChosen?1:0);
  const hand=[...g.hand].filter(x=>!draftIds().has(x.id)).sort((a,b)=>sort==='suit'?a.suit.localeCompare(b.suit)||rankOrder(a)-rankOrder(b):rankOrder(a)-rankOrder(b)||a.suit.localeCompare(b.suit));
  const turn=g.players.find(p=>p.id===g.turnId),discardCount=g.discardCount??g.discard.length;
- const planning=connected&&myTurn&&need>0&&(canPlay||draftSource==='discard');
- const canNew=myTurn&&(canPlay||draftSource==='discard');
+ const planning=connected&&myTurn&&need>0&&(canPlay||topChosen||draftSource==='discard');
+ const canNew=myTurn&&(canPlay||topChosen||draftSource==='discard');
  return `<div class="game-layout"><div class="scorebar"><div><span>Sua equipe</span><strong>${g.scores[g.team]}</strong></div><div class="round-info"><span>RODADA ${g.round}</span><small>Meta ${g.target.toLocaleString('pt-BR')}</small></div><div><span>Oponentes</span><strong>${g.scores[1-g.team]}</strong></div></div><div class="players">${g.players.map(p=>playerChip(p,g)).join('')}</div><div class="turn-banner ${myTurn?'your-turn':''}"><strong>${!connected?'Partida pausada · reconectando à sala':!view.ready?'Partida pausada · aguardando jogadores':g.status!=='playing'?'Rodada encerrada':myTurn?(g.phase==='draw'?(trashBlocked?'Sua vez · mesa trancada, compre do monte':c.justifiedDiscard?'Sua vez · compre do monte ou justifique o lixo':'Sua vez · compre do monte ou do lixo'):'Sua vez · baixe jogos ou descarte'):'Vez de '+safe(turn.name)}</strong><small>${safe(g.lastAction)}</small></div>
  ${myTurn&&need>0?`<div class="opening-alert"><strong>Buraco · abertura de ${need} pontos</strong><span>Prepare todos os jogos da primeira baixada e confirme juntos.</span></div>`:''}
  <div class="felt">${meldArea(g.teams[1-g.team],'Mesa adversária',false,false)}
- <div class="piles">${btn(back(g.stockCount,'Monte'),'drawStock','pile',!myTurn||g.phase!=='draw'||!!draft.length)}${btn(g.discard.length?`<span class="deck-stack">${card(g.discard.at(-1))}<span class="pile-count">${discardCount}</span></span><span class="pile-label">Lixo</span>`:'<span class="empty-pile">∅</span><span class="pile-label">Lixo</span>','drawTrash','pile',!myTurn||g.phase!=='draw'||!discardCount||trashBlocked||!!draft.length)}<div class="pile static">${back(g.deadCount,'Mortos')}</div></div>
+ <div class="piles">${btn(back(g.stockCount,'Monte'),'drawStock','pile',!myTurn||g.phase!=='draw'||!!draft.length)}${btn(g.discard.length?`<span class="deck-stack">${card(g.discard.at(-1),{active:topChosen})}<span class="pile-count">${discardCount}</span></span><span class="pile-label">${topChosen?'Topo selecionado':'Lixo'}</span>`:'<span class="empty-pile">∅</span><span class="pile-label">Lixo</span>','drawTrash','pile',!myTurn||g.phase!=='draw'||!discardCount||trashBlocked||!!draft.length,c.justifiedDiscard?`aria-pressed="${topChosen}" aria-label="Selecionar a carta do topo do lixo"`:'')}<div class="pile static">${back(g.deadCount,'Mortos')}</div></div>
  ${trashBlocked?'<p class="micro trash-detail"><strong>Mesa trancada pelo 2 descartado.</strong> O próximo jogador deve comprar do monte.</p>':''}
- ${c.hiddenDiscard?`<p class="micro trash-detail">${canJustify?'Selecione 2 ou mais cartas e toque no lixo, ou use + topo em um jogo aberto.':'Lixo fechado · apenas o topo é visível.'}</p>`:`<div class="trash-detail">${btn('Ver lixo ('+discardCount+')','toggleTrash','quiet',!discardCount)}${showTrash?'<div class="trash-cards">'+g.discard.map(x=>card(x,{small:true})).join('')+'</div>':''}</div>`}
+ ${canJustify?`<p class="micro trash-detail">${topChosen?'Topo selecionado. Use + topo em um jogo existente ou selecione cartas da mão para baixar um novo jogo.':'Toque no topo para selecioná-lo, ou use + topo em um jogo existente.'}</p>`:''}
+ ${c.hiddenDiscard?(!canJustify&&!trashBlocked?'<p class="micro trash-detail">Lixo fechado · apenas o topo é visível.</p>':''):`<div class="trash-detail">${btn('Ver lixo ('+discardCount+')','toggleTrash','quiet',!discardCount)}${showTrash?'<div class="trash-cards">'+g.discard.map(x=>card(x,{small:true})).join('')+'</div>':''}</div>`}
  ${meldArea(g.teams[g.team],'Nossa mesa',true,canPlay&&!draft.length,canJustify)}</div>
- <section class="hand-panel"><div class="section-head"><h2>Sua mão <span class="count">${g.hand.length}</span></h2><div>${btn(sort==='suit'?'Por naipe':'Por valor','sort','quiet')}${selected.size?btn('Limpar','clear','quiet'):''}</div></div><div class="hand" id="hand">${hand.map(x=>card(x,{button:true,active:selected.has(x.id)})).join('')}</div>
+ <section class="hand-panel"><div class="section-head"><h2>Sua mão <span class="count">${g.hand.length}</span></h2><div>${btn(sort==='suit'?'Por naipe':'Por valor','sort','quiet')}${selectedCount?btn('Limpar','clear','quiet'):''}</div></div><div class="hand" id="hand">${hand.map(x=>card(x,{button:true,active:selected.has(x.id)})).join('')}</div>
  ${planPanel(g,need)}
  ${g.canExchange&&myTurn&&!draft.length?btn('Trocar primeira carta','exchange','secondary full'):''}
- <div class="actions">${btn(planning?'Adicionar à abertura':'Baixar jogo','meld','primary',!canNew||selected.size<3)}${btn('Descartar','discard','secondary',!canPlay||selected.size!==1||!!draft.length)}</div><p class="micro">${selected.size?selected.size+' selecionada(s) · toque em + para completar um jogo.':'Toque nas cartas para selecionar.'}</p></section>
+ <div class="actions">${btn(planning?'Adicionar à abertura':topChosen?'Baixar com topo':'Baixar jogo','meld','primary',!canNew||selectedCount<3)}${btn('Descartar','discard','secondary',!canPlay||selected.size!==1||!!draft.length)}</div><p class="micro">${topChosen?selectedCount+' carta(s) selecionada(s), incluindo o topo. Novo jogo: mínimo de 3.':selected.size?selected.size+' selecionada(s) · toque em + para completar um jogo.':'Toque nas cartas para selecionar.'}</p></section>
  ${g.result?result(g,host):''}</div>`;
 }
 function rankOrder(c){return ['2','3','4','5','6','7','8','9','10','J','Q','K','A'].indexOf(c.rank);}
@@ -118,6 +121,7 @@ function receive(v){
   const ids=new Set(v.game.hand.map(c=>c.id));
   selected=new Set([...selected].filter(id=>ids.has(id)));
   if(lastView?.revision!==v.revision&&draft.length)clearDraft();
+  if(!v.ready||v.game.phase!=='draw'||v.game.discardBlocked||v.game.discard.at(-1)?.id!==selectedTopId)selectedTopId=null;
   if(lastView?.game?.turnId!==v.game.turnId||lastView?.game?.round!==v.game.round){selected.clear();clearDraft();}
  }
  lastView=v;view=v;screen='room';render();
@@ -163,13 +167,14 @@ function stageGroup(group,source){
  const g=view.game,c=g.config||AMADO_DEFAULT;
  const chosen=group.ids.map(id=>g.hand.find(x=>x.id===id));
  if(group.includeTop)chosen.push(g.discard.at(-1));
- if(chosen.some(x=>!x)||!arrangeAmadoMeld(chosen,c)){notify('Selecione uma sequência válida ou um jogo de ases.');return;}
- draftSource=source;draft.push(group);selected.clear();render();
+ const existing=group.index===null?[]:g.teams[g.team].melds[group.index];
+ if(!existing||chosen.some(x=>!x)||!arrangeAmadoMeld([...existing,...chosen],c)){notify('Selecione uma sequência válida ou um jogo de ases.');return;}
+ draftSource=source;draft.push(group);selected.clear();selectedTopId=null;render();
 }
 function buyTop(index=null){
- const g=view.game,group={ids:index===null?[...selected]:[],index,includeTop:true};
- if(index===null&&group.ids.length<2){notify('Selecione pelo menos duas cartas da mão para justificar o topo.');return;}
- if((g.teams[g.team].openingRequired||0)>0&&index===null){stageGroup(group,'discard');return;}
+ const g=view.game,group={ids:[...selected],index,includeTop:true};
+ if(index===null&&group.ids.length<2){notify('Um jogo novo precisa de 3 cartas no total, contando o topo.');return;}
+ if((g.teams[g.team].openingRequired||0)>0){stageGroup(group,'discard');return;}
  act({type:'buyDiscard',groups:[group]});
 }
 app.addEventListener('input',readInputs);
@@ -201,11 +206,18 @@ app.addEventListener('click',async event=>{
  case 'start':case 'next':case 'rematch':act({type:action});break;
  case 'select':{const id=el.dataset.id;selected.has(id)?selected.delete(id):selected.add(id);render();break;}
  case 'sort':sort=sort==='suit'?'rank':'suit';render();break;
- case 'clear':selected.clear();render();break;
+ case 'clear':selected.clear();selectedTopId=null;render();break;
  case 'toggleTrash':showTrash=!showTrash;render();break;
  case 'drawStock':act({type:'draw',source:'stock'});break;
- case 'drawTrash':if(view.game.config?.justifiedDiscard)buyTop();else act({type:'draw',source:'discard'});break;
+ case 'drawTrash':{
+  if(view.game.config?.justifiedDiscard){
+   const top=view.game.discard.at(-1);
+   selectedTopId=selectedTopId===top.id?null:top.id;render();
+  }else act({type:'draw',source:'discard'});
+  break;
+ }
  case 'meld':{
+  if(selectedTopId&&view.game.phase==='draw'&&view.game.discard.at(-1)?.id===selectedTopId){buyTop();break;}
   const group={ids:[...selected],index:null};
   if(view.game.teams[view.game.team].openingRequired>0)stageGroup(group,draftSource||'play');
   else act({type:'meld',...group});break;
