@@ -31,4 +31,4 @@ Testes unitários do motor/sala aprovados (11 casos, incluindo 7 da variante Ama
 ## Próximo passo
 Testar duas e quatro pessoas no Pages; registrar incidentes de conectividade e validar o comportamento da regra do Amado em mesa real. Depois implementar persistência/migração e outras modalidades conforme prioridade.
 
-A atualização da variante Amado está pronta para publicação; o workflow remoto desta versão ainda não foi validado.
+A variante Amado foi publicada: Publicar PWA #5 (50352325920), build e deploy aprovados. A página publicada abriu corretamente, exibiu o regulamento, permitiu alterar a exigência de compra do lixo e restaurar o padrão. Partidas online em aparelhos reais continuam pendentes de teste.
