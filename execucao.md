@@ -45,3 +45,5 @@
 - A sala personalizada conserva a opção alternativa de trancar jogos com curinga e permite configurar a trava do lixo. Partidas salvas na versão anterior preservam suas regras; as novas salas usam o padrão corrigido.
 - Arquivos: src/games/amado.js, src/games/amado-rules.js, src/main.js, src/core/room.js, tests/amado.test.js, docs/canastra-amado.md, README.md, handoff.md e execucao.md.
 - Validação local: 18 testes aprovados, incluindo movimentação do 2 para os dois lados, conversão em canastra limpa, bloqueio/liberação do lixo justificado e livre e recuperação de regras de salas antigas. Build Vite aprovado. Teste em aparelho real e deploy desta revisão pendentes.
+
+- Publicação confirmada: workflow Publicar PWA #7 (50362359418) concluiu com sucesso, incluindo testes, build e deploy no GitHub Pages. Não foi realizado teste visual ou partida entre aparelhos reais nesta revisão.

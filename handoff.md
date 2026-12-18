@@ -49,4 +49,4 @@ Publicação #6 (50358703351) concluída com sucesso; a página pública abriu e
 - Padrão vigente para novas salas: lockWild desativado, lockDiscardTwo ativado. O curinga permanece restrito ao mesmo naipe; a sequência 5, 2, 6 é válida e o motor rearranja automaticamente o 2 ao completar o jogo. Se chegar à posição natural, a canastra fica limpa.
 - O topo do lixo sendo 2 impede compra livre e justificada para o próximo jogador. O monte continua utilizável; o descarte seguinte libera o lixo quando não é outro 2. A projeção pública informa discardBlocked, que desabilita a compra e o uso do topo na UI.
 - Salas antigas recuperadas preservam as configurações anteriores (não se alteram regras durante uma partida). A regra alternativa de trancar jogos com curinga continua disponível apenas na personalização.
-- Validação local atual: 18 testes passaram e build aprovado. Deploy desta revisão ainda não confirmado; partidas reais em celulares permanecem pendentes.
+- Validação local atual: 18 testes passaram e build aprovado. Publicar PWA #7 (50362359418) concluiu com sucesso, inclusive deploy no Pages. Teste visual e partidas reais em celulares permanecem pendentes.
