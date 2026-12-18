@@ -54,4 +54,4 @@ Publicação #6 (50358703351) concluída com sucesso; a página pública abriu e
 ## Compra justificada da mesa (2026-12-18)
 - Na compra justificada, o topo do lixo pode ser selecionado sem recolher antecipadamente a pilha. O jogador escolhe um jogo existente via + topo (com zero ou mais cartas adicionais da mão) ou um novo jogo via Baixar com topo (mínimo de três cartas contando o topo).
 - No Buraco, Adicionar à abertura inclui o topo no grupo e no cálculo dos pontos; o anfitrião valida o mínimo 75/90 do conjunto antes de revelar ou transferir o resto do lixo. A regra de bloqueio por descarte de 2 continua vigente.
-- Validação atual: 20 testes e compilação passaram. Quatro fluxos de eventos da UI foram simulados com DOM mínimo e motor verdadeiro. Chromium local sem binário; teste visual e aparelhos reais pendentes. Deploy ainda não confirmado.
+- Validação atual: 20 testes e compilação passaram. Quatro fluxos de eventos da UI foram simulados com DOM mínimo e motor verdadeiro. Chromium local sem binário; teste visual e aparelhos reais pendentes. Deploy confirmado: Publicar PWA #8 (50369118738) concluído com sucesso.

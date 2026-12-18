@@ -54,3 +54,5 @@
 - Implementado: toque no topo seleciona a carta sem comprar; a interface conta o topo como uma carta selecionada, permite escolher Baixar com topo para um jogo novo (mínimo de três cartas no total) ou + topo no jogo existente, incluindo as cartas selecionadas da mão se forem necessárias. A abertura em Buraco inclui o valor normal do topo na prévia e na validação; o restante do lixo só vai para a mão após a justificação. A trava do 2 e as demais regras foram mantidas.
 - Arquivos: src/main.js, src/games/amado.js, src/games/amado-rules.js, tests/amado.test.js, docs/canastra-amado.md, README.md, handoff.md e execucao.md.
 - Validação local: 20 testes passaram e build Vite aprovado. Simulação dos eventos da interface com DOM mínimo e o motor real confirmou quatro fluxos: encaixe só com o topo, encaixe acompanhado de carta da mão, jogo novo e abertura de exatamente 75 pontos com o topo. O executável Chromium não está disponível (wrapper sem binário); não foi realizado teste visual ou multiplayer entre aparelhos reais. Deploy pendente.
+
+- Publicação confirmada: Publicar PWA #8 (50369118738), testes, build e deploy concluídos com sucesso no GitHub Pages.
