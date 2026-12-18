@@ -37,8 +37,17 @@ test('Amado padrão: distribuição sem lixo inicial, sorteio, troca inicial e p
 });
 test('sequências com 2 natural, jogo trancado e canastra de ases',()=>{
  const clean=arrangeAmadoMeld(seq(['2','3','4','5','6','7','8']));
+ const low=arrangeAmadoMeld(seq(['A','2','3','4','5','6','7']));
+ assert.equal(low.clean,true);assert.equal(amadoMeldInfo(low.cards).bonus,200);
+ assert.equal(arrangeAmadoMeld(seq(['Q','K','A'])).clean,true);
+ const full=arrangeAmadoMeld(seq(['A','2','3','4','5','6','7','8','9','10','J','Q','K']));
+ assert.equal(full.cards.length,13);assert.equal(full.cards[0].rank,'A');assert.equal(full.cards.at(-1).rank,'K');assert.equal(amadoMeldInfo(full.cards).clean,true);
+ assert.equal(arrangeAmadoMeld([...full.cards,card('A','♠',1)]),null);
+ assert.equal(arrangeAmadoMeld([card('A'),card('A','♠',1),card('3')]),null);
+ assert.equal(arrangeAmadoMeld(seq(['K','A','2'])).clean,false); // 2 substitutes Q, not wraparound
  assert.equal(clean.clean,true);assert.equal(amadoMeldInfo(clean.cards).bonus,200);
- const dirty=arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2','♥')]);
+ const dirty=arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2')]);
+ assert.equal(arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2','♥')]),null);
  assert.equal(dirty.clean,false);assert.equal(dirty.locked,true);assert.equal(amadoMeldInfo(dirty.cards).bonus,100);
  assert.equal(arrangeAmadoMeld([card('5','♠'),card('5','♥'),card('5','♦')]),null);
  assert.equal(arrangeAmadoMeld([aces[0],aces[1],card('2')]),null);
@@ -87,7 +96,7 @@ test('morto direto permite continuar; batida exige limpa e não pode decorrer da
  let t=applyAction(s,'p0',{type:'meld',ids:ids(s.hands.p0),index:null});
  assert.equal(t.teams[0].deadTaken,true);assert.equal(t.drawSource,'dead');assert.equal(t.phase,'play');assert.equal(t.hands.p0.length,11);
  s=fixture();s.phase='play';s.drawSource='stock';s.teams[0].deadTaken=true;s.hands.p0=[card('J','♣')];
- s.teams[0].melds=[arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2','♥')]).cards];
+ s.teams[0].melds=[arrangeAmadoMeld([...seq(['3','4','6','7','8','9']),card('2')]).cards];
  assert.throws(()=>applyAction(s,'p0',{type:'discard',id:s.hands.p0[0].id}),/limpa/);
  s.teams[0].melds=[seq(['2','3','4','5','6','7','8'])];s.drawSource='discard';
  assert.throws(()=>applyAction(s,'p0',{type:'discard',id:s.hands.p0[0].id}),/mesa/);

@@ -11,11 +11,11 @@ Regulamento da modalidade principal, baseado nas regras da Canastra do Seu Amado
 - Vence a dupla que atingir 3.000 pontos e estiver à frente. Empate na meta prolonga a partida.
 
 ## Jogos e curingas
-- Três ou mais cartas do mesmo naipe em sequência; o ás fica acima do rei. Trincas são permitidas apenas de ases, sem curinga; um jogo de ases pode crescer até oito cartas.
-- O 2 funciona como curinga, substituindo uma carta da sequência. Um jogo de sequência aceita apenas um 2; na posição natural de 2 e do mesmo naipe, não é considerado curinga.
+- Três ou mais cartas do mesmo naipe em sequência; o ás pode valer 1 antes do 2 ou 14 depois do rei. A sequência tem no máximo 13 cartas e apenas um ás, na ponta inferior ou superior. Não há sequência circular K-A-2. Trincas são permitidas apenas de ases, sem curinga; um jogo de ases pode crescer até oito cartas.
+- O 2 funciona como curinga, substituindo uma carta da sequência, exclusivamente do mesmo naipe. Um jogo de sequência aceita apenas um 2; na posição natural de 2 e do mesmo naipe, não é considerado curinga.
 - Um 2 fora da posição natural tranca imediatamente o jogo; não se pode adicionar ou deslocar cartas até o fim da rodada. O 2 natural não tranca.
 - Sete ou mais cartas em sequência ou sete ou mais ases constituem uma canastra.
-- Limpa: sem curinga, inclusive com 2 natural. Suja: com curinga, mantendo o mesmo naipe nas cartas naturais.
+- Limpa: sem curinga, inclusive com 2 natural. Suja: somente quando o 2 do mesmo naipe está fora da posição natural e substitui outra carta.
 
 ## Turno e lixo
 - Compre uma carta do monte, baixe ou complete jogos opcionais e descarte uma carta. O descarte passa a vez e não pode ser desfeito.

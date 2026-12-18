@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_AMADO_RELAY_URL: ${{ vars.AMADO_RELAY_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

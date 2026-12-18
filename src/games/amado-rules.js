@@ -1,6 +1,6 @@
 export const AMADO_ID='canastra-amado-v1';
 export const AMADO_DEFAULT=Object.freeze({
-  target:3000, aceSets:true, naturalTwo:true, lockWild:true, wildSameSuit:false,
+  target:3000, aceSets:true, naturalTwo:true, lockWild:true, wildSameSuit:true,
   justifiedDiscard:true, hiddenDiscard:true, requireClean:true, noFinishFromDiscard:true,
   firstExchange:true, recycleDead:true, pendingDeadPenalty:true, penalizeExhaustedHands:false,
   buraco:true, buracoThreshold:1500, openingMin:75, penaltyMin:90,
@@ -62,9 +62,9 @@ export function ruleSummary(c=AMADO_DEFAULT) {
       c.firstExchange?'Apenas o mão da rodada pode descartar a primeira carta que comprou do monte e comprar outra uma única vez, antes de baixar jogos.':'Não há troca da primeira carta comprada.',
       c.hiddenDiscard?'Somente o topo do lixo é visível; as cartas inferiores permanecem ocultas.':'Todas as cartas do lixo ficam visíveis.',
       c.justifiedDiscard?'A compra do lixo exige usar imediatamente seu topo com pelo menos duas cartas da mão num novo jogo ou encaixá-lo em um jogo existente. Só depois o resto do lixo vai para a mão.':'A compra do lixo é livre e recolhe todas as cartas.',
-      'Jogos têm três ou mais cartas em sequência do mesmo naipe, com ás acima do rei. '+(c.aceSets?'Trincas e jogos de ases são permitidos, sem curinga.':'Trincas não são permitidas.'),
+      'Jogos têm três ou mais cartas em sequência do mesmo naipe, com ás como 1 antes do 2 ou como 14 depois do rei. A sequência tem no máximo 13 cartas, com apenas um ás, em uma das pontas. Não há sequência circular K-A-2. '+(c.aceSets?'Trincas e jogos de ases são permitidos, sem curinga.':'Trincas não são permitidas.'),
       'Cada sequência aceita até um 2. '+(c.naturalTwo?'O 2 do mesmo naipe na posição de 2 é natural. ':'Todo 2 funciona como curinga. ')+(c.wildSameSuit?'O curinga deve ser do mesmo naipe. ':'O 2 curinga pode ter outro naipe. ')+(c.lockWild?'O 2 fora da posição natural tranca o jogo imediatamente; não se pode completá-lo.':'É permitido completar jogos com curinga conforme a sequência válida.'),
-      'Canastra tem sete ou mais cartas em sequência'+(c.aceSets?' ou sete ou mais ases':'')+'. É limpa sem curinga (incluindo um 2 natural, se permitido) e suja quando utiliza um curinga.'
+      'Canastra tem sete ou mais cartas em sequência'+(c.aceSets?' ou sete ou mais ases':'')+'. É limpa sem curinga (incluindo um 2 na posição natural, se permitido). '+(c.naturalTwo&&c.wildSameSuit?'Só é suja se o 2 ocupar uma posição diferente da natural.':'É suja quando o 2 atuar como curinga.')
     ]],
     ['Morto e batida',[
       'Cada equipe recebe um morto ao esvaziar a mão pela primeira vez, sem exigir canastra. Batida direta (sem descarte): continue jogando com o morto sem comprar. Batida indireta (com descarte): pegue o morto e aguarde sua próxima vez.',

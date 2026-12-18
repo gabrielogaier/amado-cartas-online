@@ -1,5 +1,5 @@
 import './style.css';
-import {hostSession,guestSession,normalizeCode,formatCode} from './net/session.js';
+import {hostSession,guestSession,normalizeCode,formatCode,validCode,loadSavedSession,forgetSession,relayAvailable} from './net/session.js';
 import {cleanName} from './core/room.js';
 import {meldBonus,cardValue} from './games/canastra.js';
 import {amadoMeldInfo,arrangeAmadoMeld} from './games/amado.js';
@@ -9,6 +9,7 @@ const app=document.getElementById('app');
 const toast=document.getElementById('toast');
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session=null,view=null,status='Preparando conexão…',screen='home',mode=4,target=3000,name='',code='',selected=new Set(),sort='suit',noticeTimer,lastView,showRules=false,showTrash=false,sessionEpoch=0;
+let connected=false,direct=false;
 let config={...AMADO_DEFAULT},customize=false,draft=[],draftSource=null;
 const activeConfig=()=>view?.config||config;
 const activeTitle=()=>isDefaultAmado(activeConfig())?'Canastra do Amado':'Canastra personalizada';
@@ -32,7 +33,7 @@ function card(c,{button=false,small=false,active=false}={}){
 }
 const back=(count,label)=>`<span class="deck-stack"><span class="card-back"><span>♠</span></span><span class="pile-count">${count}</span></span><span class="pile-label">${label}</span>`;
 function brand(){return '<div class="brand"><span class="brand-mark">♠</span><span>amado<span class="brand-accent">cartas</span><small>ONLINE</small></span></div>';}
-function header(){return `<header>${brand()}<div class="header-actions">${btn('Regras','rules','quiet')}${screen!=='home'?btn('Sair','leave','quiet'):''}</div></header>`;}
+function header(){return `<header>${brand()}<div class="header-actions">${btn('Regras','rules','quiet')}${screen!=='home'?btn('Pausar','leave','quiet'):''}</div></header>`;}
 function rulesDialog(){
  if(!showRules)return '';
  const c=activeConfig();
@@ -41,15 +42,19 @@ function rulesDialog(){
 function configPanel(){
  return `<div class="rule-choice"><div class="section-head"><strong id="config-title">${activeTitle()}</strong>${btn(customize?'Ocultar ajustes':'Personalizar','customize','quiet')}</div><p class="micro" id="config-summary">${configSummary()}</p>${btn('Ler regras desta partida','rules','secondary full')}${customize?`<div class="config-fields"><h3>Configurações da mesa</h3><p class="micro">Valem para todos e não mudam após criar a sala.</p>${AMADO_OPTIONS.map(([key,label])=>`<label class="check-row"><input type="checkbox" data-config="${key}" ${config[key]?'checked':''}><span>${safe(label)}</span></label>`).join('')}<div class="number-grid">${AMADO_NUMBERS.map(([key,label,min,max,step])=>`<label>${safe(label)}<input type="number" inputmode="numeric" data-config="${key}" min="${min}" max="${max}" step="${step}" value="${safe(config[key])}"></label>`).join('')}</div>${btn('Restaurar regras oficiais','resetRules','quiet full')}</div>`:''}</div>`;
 }
+function savedPanel(){
+ const s=loadSavedSession();if(!s)return '';
+ return `<div class="resume-panel"><strong>Partida salva neste aparelho</strong><p class="micro">${safe(s.name)} · ${s.role==='host'?'Anfitrião':'Convidado'} · ${formatCode(s.code)}</p>${btn('Retomar sala','resume','primary full')}${btn('Esquecer partida salva','forget','quiet full')}</div>`;
+}
 function home(){
- return `<div class="landing"><section class="hero"><div class="illustration" aria-hidden="true">${card({rank:'A',suit:'♠'})}${card({rank:'K',suit:'♥'})}${card({rank:'Q',suit:'♣'})}</div><h1>Canastra<br>do Amado.</h1><p>Uma mesa. Seus amigos.</p></section><section class="panel start-panel"><h2>Jogar canastra</h2><label>Seu apelido<input id="name" maxlength="24" autocomplete="nickname" placeholder="Como prefere ser chamado?" value="${safe(name)}"></label><div class="mode-grid">${btn('<strong>1 × 1</strong><span>Individual</span>','mode','mode '+(mode===2?'chosen':''),false,'data-mode="2"')}${btn('<strong>2 × 2</strong><span>Duplas · oficial</span>','mode','mode '+(mode===4?'chosen':''),false,'data-mode="4"')}</div>${configPanel()}${btn('Criar sala privada','create','primary full')}<div class="separator"><span>ou</span></div>${btn('Entrar com código','join','secondary full')}<p class="micro">Sem conta, sem bots. Mantenha o aplicativo aberto durante a partida.</p></section></div>`;
+ return `<div class="landing"><section class="hero"><div class="illustration" aria-hidden="true">${card({rank:'A',suit:'♠'})}${card({rank:'K',suit:'♥'})}${card({rank:'Q',suit:'♣'})}</div><h1>Canastra<br>do Amado.</h1><p>Uma mesa. Seus amigos.</p></section><section class="panel start-panel"><h2>Jogar canastra</h2>${savedPanel()}<label>Seu apelido<input id="name" maxlength="24" autocomplete="nickname" placeholder="Como prefere ser chamado?" value="${safe(name)}"></label><div class="mode-grid">${btn('<strong>1 × 1</strong><span>Individual</span>','mode','mode '+(mode===2?'chosen':''),false,'data-mode="2"')}${btn('<strong>2 × 2</strong><span>Duplas · oficial</span>','mode','mode '+(mode===4?'chosen':''),false,'data-mode="4"')}</div>${configPanel()}${relayAvailable()?`<label class="check-row"><input type="checkbox" id="direct" ${direct?'checked':''}>Usar conexão direta em vez de HTTPS</label>`:''}${btn('Criar sala privada','create','primary full')}<div class="separator"><span>ou</span></div>${btn('Entrar com código','join','secondary full')}<p class="micro">Sem conta, sem bots. A mesa pausa quando alguém cai. Retome neste mesmo aparelho.</p></section></div>`;
 }
 function join(){
- return `<section class="panel narrow"><h1>Entrar na sala</h1><p>Peça o convite ao anfitrião.</p><label>Seu apelido<input id="name" maxlength="24" autocomplete="nickname" value="${safe(name)}" placeholder="Seu nome"></label><label>Código da sala<input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" value="${safe(code)}" placeholder="ABCDEF-123456-ABCDEF-123456"></label>${btn('Entrar na partida','connect','primary full')}${btn('Voltar','home','quiet full')}</section>`;
+ return `<section class="panel narrow"><h1>Entrar na sala</h1><p>Peça o convite ao anfitrião.</p><label>Seu apelido<input id="name" maxlength="24" autocomplete="nickname" value="${safe(name)}" placeholder="Seu nome"></label><label>Código da sala<input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="34" value="${safe(code)}" placeholder="P-ABCDEF-123456-ABCDEF-123456"></label>${btn('Entrar na partida','connect','primary full')}${savedPanel()}${btn('Voltar','home','quiet full')}</section>`;
 }
 function lobby(){
  const host=view.me===view.hostId;
- return `<section class="panel lobby"><div class="section-head"><div><p class="subtle">${activeTitle()}</p><h1>Sala ${view.mode===2?'individual':'de duplas'}</h1></div><span class="status-pill">${view.players.length}/${view.mode}</span></div><div class="invite"><span>Código privado</span><strong>${formatCode(view.code)}</strong><div>${btn('Copiar código','copy','secondary')}${btn('Compartilhar convite','share','primary')}</div></div><div class="section-head"><h2>Jogadores</h2><span class="subtle">${view.ready?'Mesa completa':'Aguardando amigos'}</span></div><div class="seats">${Array.from({length:view.mode},(_,i)=>{const p=view.players[i];return `<div class="seat"><span class="avatar team-${i%2}">${p?safe(p.name[0].toUpperCase()):'+'}</span><div><strong>${p?safe(p.name):'Lugar livre'}</strong><small>Equipe ${i%2===0?'A':'B'} ${p?.id===view.hostId?'· anfitrião':''} ${p?.id===view.me?'· você':''}</small></div>${host&&i>=1&&i<view.players.length-1?btn('↕','swap','quiet',false,`data-index="${i}" aria-label="Trocar lugares"`):''}</div>`;}).join('')}</div><p class="micro">Meta: ${view.target.toLocaleString('pt-BR')} pontos. ${view.mode===4?'Os assentos 1 e 3 jogam juntos; 2 e 4 formam a outra dupla.':''}</p>${btn('Ler regras da sala','rules','secondary full')}${host?btn('Iniciar partida','start','primary full',!view.ready):'<p class="waiting">O anfitrião inicia quando todos entrarem.</p>'}</section>`;
+ return `<section class="panel lobby"><div class="section-head"><div><p class="subtle">${activeTitle()}</p><h1>Sala ${view.mode===2?'individual':'de duplas'}</h1></div><span class="status-pill">${view.players.length}/${view.mode}</span></div><div class="invite"><span>Código privado</span><strong>${formatCode(view.code)}</strong><div>${btn('Copiar código','copy','secondary')}${btn('Compartilhar convite','share','primary')}</div></div><div class="section-head"><h2>Jogadores</h2><span class="subtle">${view.ready?'Mesa completa':'Aguardando amigos'}</span></div><div class="seats">${Array.from({length:view.mode},(_,i)=>{const p=view.players[i];return `<div class="seat"><span class="avatar team-${i%2}">${p?safe(p.name[0].toUpperCase()):'+'}</span><div><strong>${p?safe(p.name):'Lugar livre'}</strong><small>Equipe ${i%2===0?'A':'B'} ${p?.id===view.hostId?'· anfitrião':''} ${p?.id===view.me?'· você':''} ${p&&!p.online?'· aguardando retorno':''}</small></div>${host&&p&&!p.online?btn('Liberar','removeSeat','quiet',!connected,`data-id="${safe(p.id)}"`):''}${host&&i>=1&&i<view.players.length-1?btn('↕','swap','quiet',!connected,`data-index="${i}" aria-label="Trocar lugares"`):''}</div>`;}).join('')}</div><p class="micro">Meta: ${view.target.toLocaleString('pt-BR')} pontos. ${view.mode===4?'Os assentos 1 e 3 jogam juntos; 2 e 4 formam a outra dupla.':''}</p>${btn('Ler regras da sala','rules','secondary full')}${host?btn('Iniciar partida','start','primary full',!view.ready||!connected):'<p class="waiting">O anfitrião inicia quando todos entrarem.</p>'}</section>`;
 }
 function playerChip(p,g){
  const online=view.players.find(a=>a.id===p.id)?.online;
@@ -72,14 +77,14 @@ function planPanel(g,need){
  return `<div class="opening-panel"><div class="section-head"><strong>${draftSource==='discard'?'Compra justificada e abertura':'Primeira baixada'}</strong><strong class="opening-points">${points}/${need} pts</strong></div><p class="micro">${draft.length} jogo(s) preparados. Só confirme quando atingir o mínimo; uma tentativa abaixo dele aumenta a exigência.</p><div class="draft-groups">${draft.map((group,i)=>`<div class="draft-group"><span>${group.includeTop?'Topo + ':''}${group.ids.map(id=>{const x=g.hand.find(c=>c.id===id);return x?safe(x.rank+x.suit):'';}).join(' ')}</span>${btn('Remover','removeDraft','quiet',false,`data-index="${i}"`)}</div>`).join('')}</div><div class="actions">${btn('Confirmar baixada','confirmDraft','primary')}${btn('Cancelar','cancelDraft','secondary')}</div></div>`;
 }
 function game(){
- const g=view.game,host=view.me===view.hostId,myTurn=g.turnId===view.me&&view.ready&&g.status==='playing',canPlay=myTurn&&g.phase==='play';
+ const g=view.game,host=view.me===view.hostId,myTurn=connected&&g.turnId===view.me&&view.ready&&g.status==='playing',canPlay=myTurn&&g.phase==='play';
  const c=g.config||AMADO_DEFAULT,need=g.teams[g.team].openingRequired||0;
  const canJustify=myTurn&&g.phase==='draw'&&c.justifiedDiscard&&g.discard.length>0&&!draft.length;
  const hand=[...g.hand].filter(x=>!draftIds().has(x.id)).sort((a,b)=>sort==='suit'?a.suit.localeCompare(b.suit)||rankOrder(a)-rankOrder(b):rankOrder(a)-rankOrder(b)||a.suit.localeCompare(b.suit));
  const turn=g.players.find(p=>p.id===g.turnId),discardCount=g.discardCount??g.discard.length;
- const planning=need>0&&(canPlay||draftSource==='discard');
- const canNew=canPlay||draftSource==='discard';
- return `<div class="game-layout"><div class="scorebar"><div><span>Sua equipe</span><strong>${g.scores[g.team]}</strong></div><div class="round-info"><span>RODADA ${g.round}</span><small>Meta ${g.target.toLocaleString('pt-BR')}</small></div><div><span>Oponentes</span><strong>${g.scores[1-g.team]}</strong></div></div><div class="players">${g.players.map(p=>playerChip(p,g)).join('')}</div><div class="turn-banner ${myTurn?'your-turn':''}"><strong>${!view.ready?'Partida pausada · jogador desconectado':g.status!=='playing'?'Rodada encerrada':myTurn?(g.phase==='draw'?(c.justifiedDiscard?'Sua vez · compre do monte ou justifique o lixo':'Sua vez · compre do monte ou do lixo'):'Sua vez · baixe jogos ou descarte'):'Vez de '+safe(turn.name)}</strong><small>${safe(g.lastAction)}</small></div>
+ const planning=connected&&myTurn&&need>0&&(canPlay||draftSource==='discard');
+ const canNew=myTurn&&(canPlay||draftSource==='discard');
+ return `<div class="game-layout"><div class="scorebar"><div><span>Sua equipe</span><strong>${g.scores[g.team]}</strong></div><div class="round-info"><span>RODADA ${g.round}</span><small>Meta ${g.target.toLocaleString('pt-BR')}</small></div><div><span>Oponentes</span><strong>${g.scores[1-g.team]}</strong></div></div><div class="players">${g.players.map(p=>playerChip(p,g)).join('')}</div><div class="turn-banner ${myTurn?'your-turn':''}"><strong>${!connected?'Partida pausada · reconectando à sala':!view.ready?'Partida pausada · aguardando jogadores':g.status!=='playing'?'Rodada encerrada':myTurn?(g.phase==='draw'?(c.justifiedDiscard?'Sua vez · compre do monte ou justifique o lixo':'Sua vez · compre do monte ou do lixo'):'Sua vez · baixe jogos ou descarte'):'Vez de '+safe(turn.name)}</strong><small>${safe(g.lastAction)}</small></div>
  ${myTurn&&need>0?`<div class="opening-alert"><strong>Buraco · abertura de ${need} pontos</strong><span>Prepare todos os jogos da primeira baixada e confirme juntos.</span></div>`:''}
  <div class="felt">${meldArea(g.teams[1-g.team],'Mesa adversária',false,false)}
  <div class="piles">${btn(back(g.stockCount,'Monte'),'drawStock','pile',!myTurn||g.phase!=='draw'||!!draft.length)}${btn(g.discard.length?`<span class="deck-stack">${card(g.discard.at(-1))}<span class="pile-count">${discardCount}</span></span><span class="pile-label">Lixo</span>`:'<span class="empty-pile">∅</span><span class="pile-label">Lixo</span>','drawTrash','pile',!myTurn||g.phase!=='draw'||!discardCount||!!draft.length)}<div class="pile static">${back(g.deadCount,'Mortos')}</div></div>
@@ -94,11 +99,15 @@ function game(){
 function rankOrder(c){return ['2','3','4','5','6','7','8','9','10','J','Q','K','A'].indexOf(c.rank);}
 function result(g,host){
  const d=g.result.details;
- return `<section class="panel result"><h2>${g.status==='finished'?(g.winner===g.team?'Sua equipe venceu!':'A equipe adversária venceu!'):'Resultado da rodada'}</h2><p>${safe(g.result.reason)}</p><table><thead><tr><th>Pontos</th><th>Nós</th><th>Oponentes</th></tr></thead><tbody>${[['Cartas','cards',1],['Canastras','bonus',1],['Batida','finish',1],['Mão','hand',-1],['Morto','dead',-1],['Total da rodada','total',1]].map(([label,key,sign])=>`<tr><th>${label}</th><td>${d[g.team][key]*sign}</td><td>${d[1-g.team][key]*sign}</td></tr>`).join('')}</tbody></table>${host?btn(g.status==='finished'?'Revanche':'Próxima rodada',g.status==='finished'?'rematch':'next','primary full',!view.ready):'<p>Aguardando o anfitrião.</p>'}</section>`;
+ return `<section class="panel result"><h2>${g.status==='finished'?(g.winner===g.team?'Sua equipe venceu!':'A equipe adversária venceu!'):'Resultado da rodada'}</h2><p>${safe(g.result.reason)}</p><table><thead><tr><th>Pontos</th><th>Nós</th><th>Oponentes</th></tr></thead><tbody>${[['Cartas','cards',1],['Canastras','bonus',1],['Batida','finish',1],['Mão','hand',-1],['Morto','dead',-1],['Total da rodada','total',1]].map(([label,key,sign])=>`<tr><th>${label}</th><td>${d[g.team][key]*sign}</td><td>${d[1-g.team][key]*sign}</td></tr>`).join('')}</tbody></table>${host?btn(g.status==='finished'?'Revanche':'Próxima rodada',g.status==='finished'?'rematch':'next','primary full',!view.ready||!connected):'<p>Aguardando o anfitrião.</p>'}</section>`;
+}
+function waitBanner(){
+ if(screen!=='room'||connected&&view?.ready)return '';
+ return `<section class="network-wait" role="status"><strong>${!connected?'Aguardando conexão':'Aguardando jogadores'}</strong><p>${!connected?safe(status):'Os lugares e as cartas estão reservados. A partida continua quando todos voltarem.'}</p>${btn('Voltar ao início e retomar depois','leave','quiet')}</section>`;
 }
 function render(){
  const scroll=document.getElementById('hand')?.scrollLeft||0;
- app.innerHTML=header()+`<div class="content">${screen==='home'?home():screen==='join'?join():screen==='connecting'?'<section class="panel narrow"><h1>Conectando…</h1><p>'+safe(status)+'</p>'+btn('Cancelar','leave','secondary full')+'</section>':view?(view.game?game():lobby()):''}</div>`+(screen==='room'?'<footer class="connection"><span class="dot"></span>'+safe(status)+'</footer>':'')+rulesDialog();
+ app.innerHTML=header()+`<div class="content">${screen==='home'?home():screen==='join'?join():screen==='connecting'?'<section class="panel narrow"><h1>Conectando…</h1><p>'+safe(status)+'</p><p class="micro">Tentaremos novamente automaticamente. Confira se o anfitrião está online e na mesma versão. Você pode pausar e voltar depois.</p>'+btn('Voltar ao início','leave','secondary full')+'</section>':view?(waitBanner()+(view.game?game():lobby())):''}</div>`+(screen==='room'?`<footer class="connection"><span class="dot ${connected?'':'offline'}"></span>${safe(status)}</footer>`:'')+rulesDialog();
  const hand=document.getElementById('hand');if(hand)hand.scrollLeft=scroll;
 }
 function receive(v){
@@ -113,20 +122,27 @@ function receive(v){
 }
 function readInputs(){
  const n=document.getElementById('name'),c=document.getElementById('code'),t=document.getElementById('target');
- if(n)name=n.value;if(c)code=c.value;if(t)target=Number(t.value);
+ if(n)name=n.value;const d=document.getElementById('direct');if(d)direct=d.checked;if(c)code=c.value;if(t)target=Number(t.value);
  for(const el of document.querySelectorAll('[data-config]'))config[el.dataset.config]=el.type==='checkbox'?el.checked:(el.value===''?NaN:Number(el.value));
  target=config.target;
  const title=document.getElementById('config-title'),summary=document.getElementById('config-summary');
  if(title)title.textContent=activeTitle();if(summary)summary.textContent=configSummary();
 }
-async function openRoom(host){
+async function openRoom(host,resume=null){
  readInputs();
- try{name=cleanName(name);if(host){config=normalizeAmadoConfig(config);target=config.target;}if(!host&&!/^[A-F0-9]{24}$/.test(normalizeCode(code)))throw new Error('Confira o código da sala.');}
- catch(e){notify(e.message);return;}
- screen='connecting';status='Preparando conexão…';render();
+ const previous=loadSavedSession();
+ if(!resume&&!host&&previous?.role==='guest'&&previous.code===normalizeCode(code))resume=previous;
+ if(!resume&&previous&&!confirm('Criar ou entrar em outra sala substituirá a partida salva neste aparelho. Continuar?'))return;
+ try{
+   if(resume){name=resume.name;code=resume.code;host=resume.role==='host';}
+   else{name=cleanName(name);if(host){config=normalizeAmadoConfig(config);target=config.target;}if(!host&&!validCode(code))throw new Error('Convite antigo ou inválido. Peça um novo código.');}
+ }catch(e){notify(e.message);return;}
+ connected=false;screen='connecting';status='Preparando conexão…';render();
  const epoch=++sessionEpoch;
- const opts={name,mode,target,code,gameId:AMADO_ID,config,
-  view:v=>{if(epoch===sessionEpoch)receive(v);},status:s=>{if(epoch===sessionEpoch){status=s;render();}},error:e=>{if(epoch===sessionEpoch){status=e;notify(e);render();}}};
+ const opts={name,mode,target,code,gameId:AMADO_ID,config,direct,saved:resume,
+  view:v=>{if(epoch===sessionEpoch)receive(v);},
+  connection:v=>{if(epoch===sessionEpoch){connected=v;if(!v){clearDraft();selected.clear();}render();}},
+  status:s=>{if(epoch===sessionEpoch){status=s;render();}},error:e=>{if(epoch===sessionEpoch){notify(e);if(!connected)status=e;render();}}};
  try{
   const created=await (host?hostSession(opts):guestSession(opts));
   if(epoch!==sessionEpoch){created.close();return;}
@@ -134,13 +150,13 @@ async function openRoom(host){
  }catch(e){if(epoch===sessionEpoch){screen=host?'home':'join';notify(e.message||'Não foi possível iniciar. Use HTTPS ou localhost.');render();}}
 }
 function leave(){
- if(screen==='room'&&!confirm(view?.me===view?.hostId?'Encerrar a sala para todos?':'Sair da partida?'))return;
- sessionEpoch++;session?.close();session=null;view=null;lastView=null;selected.clear();clearDraft();showTrash=false;screen='home';history.replaceState(null,'',location.pathname+location.search);render();
+ if(screen==='room'&&!confirm('Pausar a conexão? Você poderá retomar a sala neste mesmo aparelho.'))return;
+ sessionEpoch++;session?.close();session=null;connected=false;view=null;lastView=null;selected.clear();clearDraft();showTrash=false;screen='home';history.replaceState(null,'',location.pathname+location.search);render();
 }
 async function copy(text){
  try{await navigator.clipboard.writeText(text);notify('Copiado!');}catch{prompt('Copie o convite:',text);}
 }
-const act=action=>session?.act(action,view.revision);
+const act=action=>{if(!connected||!view?.ready){notify('Partida pausada. Aguarde todos os jogadores.');return;}session?.act(action,view.revision);};
 function stageGroup(group,source){
  const g=view.game,c=g.config||AMADO_DEFAULT;
  const chosen=group.ids.map(id=>g.hand.find(x=>x.id===id));
@@ -168,6 +184,9 @@ app.addEventListener('click',async event=>{
  case 'join':screen='join';render();break;
  case 'create':await openRoom(true);break;
  case 'connect':await openRoom(false);break;
+ case 'resume':{const s=loadSavedSession();if(s)await openRoom(s.role==='host',s);break;}
+ case 'forget':if(confirm('Esquecer esta partida neste aparelho? Não será possível recuperar o mesmo assento ou a mesa salva.')){forgetSession();render();}break;
+ case 'removeSeat':if(confirm('Liberar o assento desse jogador?'))session?.remove(el.dataset.id);break;
  case 'rules':showRules=!showRules;render();break;
  case 'leave':leave();break;
  case 'copy':await copy(formatCode(view.code));break;

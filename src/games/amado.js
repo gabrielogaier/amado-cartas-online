@@ -3,28 +3,38 @@ import {AMADO_ID,AMADO_DEFAULT,normalizeAmadoConfig} from './amado-rules.js';
 import {cardValue} from './canastra.js';
 export const rules=Object.freeze({id:AMADO_ID,title:'Canastra do Amado',players:[2,4],target:3000,handSize:11,deadSize:11});
 const fail=message=>{throw new Error(message);};
-const sequence=ranks;
+const sequence=['A',...ranks]; // Ace can be low or high, never wraps K-A-2.
 export function arrangeAmadoMeld(cards,c=AMADO_DEFAULT){
   if(!Array.isArray(cards)||cards.length<3||cards.length>13||new Set(cards.map(x=>x.id)).size!==cards.length)return null;
   if(c.aceSets&&cards.every(x=>x.rank==='A')) return {cards:[...cards].sort((a,b)=>a.suit.localeCompare(b.suit)||a.id.localeCompare(b.id)),kind:'aces',clean:true,locked:false};
   const two=cards.filter(x=>x.rank==='2'),natural=cards.filter(x=>x.rank!=='2');
   if(two.length>1||natural.length<2||natural.some(x=>x.suit!==natural[0].suit))return null;
-  const map=new Map(natural.map(x=>[x.rank,x]));
-  if(map.size!==natural.length)return null;
   const suit=natural[0].suit;
-  if(two.length&&c.naturalTwo&&two[0].suit===suit){
-    const naturalMap=new Map(map);naturalMap.set('2',two[0]);
-    const slots=sequence.slice(0,cards.length);
-    if(slots.every(r=>naturalMap.has(r))) return {cards:slots.map(r=>naturalMap.get(r)),kind:'sequence',clean:true,locked:false};
-  }
   if(two.length&&c.wildSameSuit&&two[0].suit!==suit)return null;
-  const slotsList=c.naturalTwo?sequence:sequence.slice(1);
-  for(let i=0;i<=slotsList.length-cards.length;i++){
-    const slots=slotsList.slice(i,i+cards.length);
-    if(natural.some(x=>!slots.includes(x.rank)))continue;
-    const gaps=slots.filter(r=>!map.has(r));
-    if(gaps.length!==two.length)continue;
-    return {cards:slots.map(r=>map.get(r)||two[0]),kind:'sequence',clean:two.length===0,locked:two.length>0&&c.lockWild};
+  const windows=Array.from({length:sequence.length-cards.length+1},(_,i)=>sequence.slice(i,i+cards.length));
+  // Each rank can fill one slot. A window contains at most one ace.
+  // Consume physical cards by ID, so a duplicate rank cannot fill two slots.
+  function tryWindow(slots,values,wild){
+    const pool=[...values],ordered=[];
+    let usedWild=false;
+    for(const rank of slots){
+      const index=pool.findIndex(card=>card.rank===rank);
+      if(index>=0)ordered.push(pool.splice(index,1)[0]);
+      else if(wild&&!usedWild){ordered.push(wild);usedWild=true;}
+      else return null;
+    }
+    return pool.length===0&&(!wild||usedWild)?ordered:null;
+  }
+  // Prefer a natural placement over a wildcard, including A-2-3.
+  if(!two.length||(c.naturalTwo&&two[0].suit===suit)){
+    for(const slots of windows){
+      const ordered=tryWindow(slots,cards,null);
+      if(ordered)return {cards:ordered,kind:'sequence',clean:true,locked:false};
+    }
+  }
+  if(two.length)for(const slots of windows){
+    const ordered=tryWindow(slots,natural,two[0]);
+    if(ordered)return {cards:ordered,kind:'sequence',clean:false,locked:c.lockWild};
   }
   return null;
 }
@@ -33,7 +43,8 @@ export function amadoMeldInfo(cards,c=AMADO_DEFAULT){
   // previously placed wildcard when deciding whether the meld is locked.
   const wild=cards.find(x=>x.rank==='2');
   const natural=cards.find(x=>x.rank!=='2');
-  const clean=!wild||(c.naturalTwo&&cards[0]===wild&&wild.suit===natural?.suit&&cards[1]?.rank==='3');
+  const i=cards.indexOf(wild);
+  const clean=!wild||(c.naturalTwo&&wild.suit===natural?.suit&&cards[i+1]?.rank==='3'&&(i===0||(i===1&&cards[0].rank==='A')));
   return {clean,locked:!clean&&c.lockWild,kind:cards.every(x=>x.rank==='A')?'aces':'sequence',bonus:cards.length>=7?(clean?c.cleanBonus:c.dirtyBonus):0};
 }
 function lottery(players,random){

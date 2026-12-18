@@ -26,3 +26,12 @@
 - Arquivos: src/games/amado.js, src/games/amado-rules.js, src/games/index.js, src/core/room.js, src/net/session.js, src/main.js, src/style.css, tests/amado.test.js, index.html, README.md, docs/canastra-amado.md, handoff.md e execucao.md.
 - Validação local: 11 testes (7 da variante Amado, 4 anteriores) e build aprovados. Workflow Publicar PWA #5 (50352325920) aprovou build, testes e deploy. Conferência no Pages: título, regulamento, personalização da compra do lixo e restauração da regra oficial funcionaram. Sessões multiplayer reais em aparelhos pendentes.
 - Decisões digitais: sorteio de desempate, sequência com no máximo um 2, valor de abertura sem bônus, rotação do distribuidor e manutenção de carta na mão se não há morto disponível. Consulte regulamento digital.
+
+
+
+## 2026-12-18 | Recuperação de sessão, conectividade e ajustes oficiais
+- Objetivo: melhorar falhas de conexão sem VPS ou conta adicional, reservar assentos e continuar exatamente no estado confirmado após desconexão.
+- Implementado: protocolo v3, heartbeat e reconexão automática, TURN/TCP e tentativas TURN-only, persistência local da mesa e identidade de cada convidado; pausa, retomada, expiração de sete dias e liberação de assento desconectado no lobby.
+- Relay HTTP(S) opcional sem dependências adicionais: envelopes AES-GCM, autenticação de caixas, confirmação, limites de fila/tempo e configuração via variável pública de build. O usuário preferiu não criar conta; nenhuma infraestrutura remota nova foi habilitada. Documentação de uso opcional com Tailscale existente.
+- Ajustes de regra: 2 curinga do mesmo naipe, canastra suja quando o 2 sai da posição natural, batida limpa, ás como 1 ou 14 em uma única ponta, máximo de 13 cartas. Não é permitido o segundo ás na mesma sequência. Jogos exclusivos de ases permanecem permitidos.
+- Validações locais: 15 testes do motor, snapshot, autenticação/cifragem e sessões HTTP locais 1x1/2x2 com retomada automática; build. Sem teste real de firewall ou rede móvel externa. Relay público não configurado.

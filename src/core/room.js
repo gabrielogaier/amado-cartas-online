@@ -19,9 +19,9 @@ export class Room {
     this.players=[]; this.state=null;
     this.host=this.add(name);
   }
-  add(name) {
+  add(name,token=randomCode(24)) {
     assert(!this.state && this.players.length<this.mode,'Sala cheia ou partida iniciada.');
-    const p={id:randomCode(12),token:randomCode(24),name:cleanName(name),online:true};
+    const p={id:randomCode(12),token,name:cleanName(name),online:true};
     this.players.push(p); this.revision++; return p;
   }
   resume(token) {
@@ -32,9 +32,25 @@ export class Room {
   disconnect(id) {
     const p=this.players.find(p=>p.id===id);
     if (!p || p===this.host) return;
-    if (!this.state) this.players=this.players.filter(x=>x.id!==id);
-    else p.online=false;
-    this.revision++;
+    if(p.online){p.online=false;this.revision++;}
+  }
+  // The host persists the authoritative snapshot, never a guest projection.
+  snapshot() {
+    return structuredClone({code:this.code,mode:this.mode,target:this.target,gameId:this.gameId,config:this.config,
+      revision:this.revision,players:this.players,state:this.state,hostId:this.host.id});
+  }
+  static restore(data) {
+    const room=new Room({name:data.players[0].name,mode:data.mode,target:data.target,gameId:data.gameId,code:data.code,config:data.config});
+    assert(Array.isArray(data.players)&&data.players.length<=data.mode&&data.players[0].id===data.hostId,'Sessão salva inválida.');
+    room.players=structuredClone(data.players).map(p=>({...p,online:p.id===data.hostId}));
+    room.host=room.players[0];room.state=structuredClone(data.state);room.revision=data.revision+1;
+    return room;
+  }
+  remove(id,guestId) {
+    assert(id===this.host.id&&!this.state,'Só é possível liberar assentos antes da partida.');
+    const p=this.players.find(x=>x.id===guestId);
+    assert(p&&p!==this.host&&!p.online,'O jogador precisa estar desconectado.');
+    this.players=this.players.filter(x=>x.id!==guestId);this.revision++;
   }
   get ready(){return this.players.length===this.mode && this.players.every(p=>p.online);}
   swap(id,index) {
