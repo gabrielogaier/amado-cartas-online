@@ -23,3 +23,17 @@
 .network-wait{max-width:690px;margin:0 auto 12px}
 .network-wait p{font-size:.85rem}
 .dot.offline{background:#e9c878}
+
+/* Recent-card accents are independent from the gold selection outline.
+   The left edge and bottom dot remain visible on overlapping small cards. */
+.recent-stock{--recent-color:#277ba8}
+.recent-discard{--recent-color:#8553ce}
+.recent-dead{--recent-color:#a65b23}
+.recent-meld{--recent-color:#16865b}
+.card.recent-card::after{content:"";position:absolute;inset:0;border:2px solid var(--recent-color);border-radius:inherit;pointer-events:none}
+.card.recent-card::before{content:"";position:absolute;bottom:3px;left:4px;width:7px;height:7px;border-radius:50%;background:var(--recent-color);box-shadow:0 0 0 1px #fffaf0;pointer-events:none;z-index:1}
+.card.small.recent-card::before{width:5px;height:5px;left:3px;bottom:3px}
+.recent-legend{display:inline-flex;align-items:center;gap:5px;color:#d4e8db;font-size:.72rem;font-weight:600;white-space:nowrap}
+.recent-legend i{width:9px;height:9px;border-radius:3px;background:var(--recent-color);border:1px solid #f7f2e5a6;flex-shrink:0}
+.meld-area .section-head h3 .recent-legend{margin-left:7px;vertical-align:middle}
+.recent-hand-legend{display:flex;flex-wrap:wrap;gap:8px;padding:0 2px 4px}

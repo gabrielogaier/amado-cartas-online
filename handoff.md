@@ -60,3 +60,10 @@ Publicação #6 (50358703351) concluída com sucesso; a página pública abriu e
 - O 2 natural só fica preso na posição quando está entre A e 3. Na ponta pode assumir outra posição para completar uma sequência válida, inclusive na compra justificada do lixo, deixando a combinação suja. Exemplo: 2, 3, 4, 5 + 7 resulta em 3, 4, 5, 2, 7. Ao acrescentar o 6, o 2 volta à posição natural. As regras anteriores de curinga do mesmo naipe, descarte de 2 e batida final permanecem.
 - Relato de conexão real do usuário: teste fora da LAN inicialmente falhou; com o anfitrião pelo 4G, a partida funcionou. Nenhum relay próprio foi ativado. Testar outras combinações de redes conforme necessário.
 - Os 19 testes locais do motor/sala passaram, incluindo três regressões desta alteração. Suite completa e build pendentes de CI e a revisão ainda precisa ser testada em aparelhos reais.
+
+Publicação da revisão do 2 confirmada: Publicar PWA #9 (50426996290), build/testes/deploy aprovados.
+
+## Destaque de cartas recentes (2026-12-18)
+- Interface usa src/ui/highlights.js para comparar projeções consecutivas por ID de carta, sem alterar motor ou rede. A mão identifica monte (azul), lixo (violeta) e morto (laranja), preservando as marcas até a próxima aquisição ou remoção da carta. Seleção continua dourada; as marcas são acompanhadas de legenda e rótulos acessíveis.
+- Mesa de ambas as equipes marca em verde somente novas cartas, acumula baixadas do turno, preserva após descarte e limpa na próxima compra confirmada. O reposicionamento de cartas existentes não conta como baixada. A interface revela horizontalmente uma nova carta se nenhuma estiver visível. Marcas não persistem após recarregar e não são inventadas quando faltam projeções consecutivas.
+- 22 testes locais do motor/sala e detecção de destaques passaram, assim como a checagem sintática de main.js. Build e suite completa serão executados no CI. Validar aparência no celular e comportamento em partida real; Chromium local indisponível.

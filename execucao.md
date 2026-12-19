@@ -63,3 +63,12 @@
 - Causa do erro observado: prepareGroups rejeitava qualquer mudança de 2 natural para curinga. A trava foi limitada à sequência que começa com A, 2, 3. A extensão por carta da mão ou pelo topo do lixo usa a mesma validação do anfitrião. O motor continua privilegiando a posição natural quando possível.
 - Arquivos: src/games/amado.js, src/games/amado-rules.js, tests/amado.test.js, docs/canastra-amado.md, README.md, handoff.md e execucao.md.
 - Validação: três novos casos de regressão; antes da correção, dois falharam com a mensagem relatada pelo jogador. Depois, 19 testes locais do motor e da sala passaram; o terceiro novo caso confirmou que A, 2, 3 permanece natural e pode ser estendido. Suite completa e build serão executados no CI; teste da correção em aparelhos reais pendente.
+
+- Publicação da correção do 2 confirmada: workflow Publicar PWA #9 (50426996290), testes, build e deploy aprovados.
+
+## 2026-12-18 | Destaque das cartas recebidas e baixadas
+- Objetivo: mostrar quais cartas acabaram de entrar na mão e quais foram acrescentadas aos jogos de ambas as equipes, sem confundir com seleção.
+- Implementado: módulo de interface compara duas projeções consecutivas por ID físico. Na mão, contorno e indicador azul para monte, violeta para lixo e laranja para morto; as marcas de recebimento permanecem até a próxima aquisição do próprio jogador ou até a carta sair da mão. Na mesa, o contorno verde identifica somente cartas acrescentadas (inclusive topo justificado), acumula no mesmo turno e permanece após o descarte até a próxima compra confirmada. Um curinga apenas reposicionado não é carta nova. A seleção dourada permanece independente. Quando nenhuma carta recém-recebida estiver visível, rola apenas a mão horizontalmente para mostrar uma delas. Distribuição inicial, nova rodada e retomadas com revisões perdidas não marcam as cartas antigas.
+- Nenhuma alteração nas regras, motor, transporte, projeções, privacidade ou persistência da partida. As marcações são locais e não são persistidas.
+- Arquivos: src/ui/highlights.js, src/main.js, src/style.css, tests/highlights.test.js, README.md, execucao.md e handoff.md.
+- Validação local: 22 testes do motor/sala/interface de projeção passaram (três novos casos com ações do motor real) e node --check src/main.js aprovado. Chromium local não tem binário; aparência e rolagem precisam ser conferidas em aparelho real. CI completo e deployment pendentes.

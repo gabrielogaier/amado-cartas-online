@@ -1,4 +1,5 @@
 import './style.css';
+import {emptyHighlights,updateHighlights,recentLabels} from './ui/highlights.js';
 import {hostSession,guestSession,normalizeCode,formatCode,validCode,loadSavedSession,forgetSession,relayAvailable} from './net/session.js';
 import {cleanName} from './core/room.js';
 import {meldBonus,cardValue} from './games/canastra.js';
@@ -10,6 +11,7 @@ const toast=document.getElementById('toast');
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session=null,view=null,status='Preparando conexão…',screen='home',mode=4,target=3000,name='',code='',selected=new Set(),sort='suit',noticeTimer,lastView,showRules=false,showTrash=false,sessionEpoch=0;
 let connected=false,direct=false;
+let highlights=emptyHighlights();
 let config={...AMADO_DEFAULT},customize=false,draft=[],draftSource=null,selectedTopId=null;
 const activeConfig=()=>view?.config||config;
 const activeTitle=()=>isDefaultAmado(activeConfig())?'Canastra do Amado':'Canastra personalizada';
@@ -25,12 +27,15 @@ function notify(message){
 function btn(label,action,classes='',disabled=false,extra=''){
   return `<button type="button" class="${classes}" data-action="${action}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
 }
-function card(c,{button=false,small=false,active=false}={}){
+function card(c,{button=false,small=false,active=false,recent=null}={}){
   const red=c.suit==='♥'||c.suit==='♦';
   const markup=`<span class="corner">${safe(c.rank)}<span>${safe(c.suit)}</span></span><span class="pip">${safe(c.suit)}</span><span class="corner bottom">${safe(c.rank)}<span>${safe(c.suit)}</span></span>`;
-  const classes=`card ${red?'red':''} ${small?'small':''} ${active?'selected':''}`;
-  return button?`<button type="button" class="${classes}" data-action="select" data-id="${safe(c.id)}" aria-pressed="${active}" aria-label="${safe(c.rank)} ${safe(c.suit)}">${markup}</button>`:`<span class="${classes}" aria-label="${safe(c.rank)} ${safe(c.suit)}">${markup}</span>`;
+  const label=recentLabels[recent];
+  const classes=`card ${red?'red':''} ${small?'small':''} ${active?'selected':''} ${label?'recent-card recent-'+recent:''}`;
+  const description=safe(c.rank+' '+c.suit+(label?' · '+label:''));
+  return button?`<button type="button" class="${classes}" data-action="select" data-id="${safe(c.id)}" aria-pressed="${active}" aria-label="${description}"${label?` title="${description}"`:''}>${markup}</button>`:`<span class="${classes}" aria-label="${description}"${label?` title="${description}"`:''}>${markup}</span>`;
 }
+const recentLegend=(kind,label=recentLabels[kind])=>`<span class="recent-legend recent-${kind}"><i aria-hidden="true"></i>${label}</span>`;
 const back=(count,label)=>`<span class="deck-stack"><span class="card-back"><span>♠</span></span><span class="pile-count">${count}</span></span><span class="pile-label">${label}</span>`;
 function brand(){return '<div class="brand"><span class="brand-mark">♠</span><span>amado<span class="brand-accent">cartas</span><small>ONLINE</small></span></div>';}
 function header(){return `<header>${brand()}<div class="header-actions">${btn('Regras','rules','quiet')}${screen!=='home'?btn('Pausar','leave','quiet'):''}</div></header>`;}
@@ -62,9 +67,10 @@ function playerChip(p,g){
 }
 function meldArea(team,title,own,canPlay,canJustify=false){
  const g=view.game,c=g.config||AMADO_DEFAULT;
- return `<section class="meld-area ${own?'own':''}"><div class="section-head"><h3>${title}</h3><span>${team.deadPendingPlayer?'Morto aguardando vez':team.deadTaken?'Morto retirado':'Morto pendente'}</span></div><div class="melds">${team.melds.length?team.melds.map((m,i)=>{
+ const hasRecent=team.melds.some(m=>m.some(x=>highlights.meld.has(x.id)));
+ return `<section class="meld-area ${own?'own':''}"><div class="section-head"><h3>${title}${hasRecent?recentLegend('meld','Novas'):''}</h3><span>${team.deadPendingPlayer?'Morto aguardando vez':team.deadTaken?'Morto retirado':'Morto pendente'}</span></div><div class="melds">${team.melds.length?team.melds.map((m,i)=>{
    const info=g.rulesId===AMADO_ID?amadoMeldInfo(m,c):{clean:meldBonus(m)===200,bonus:meldBonus(m),locked:false};
-   return `<div class="meld"><div class="meld-cards">${m.map(x=>card(x,{small:true})).join('')}</div><div class="meld-footer"><span>${m.length>=7?(info.clean?'Limpa':'Suja')+' +'+info.bonus:m.length+' cartas'}${info.locked?' · trancado':''}</span>${own&&!info.locked?btn(canJustify?'+ topo':'+','extend','tiny',!(canJustify||canPlay&&selected.size),`data-index="${i}" aria-label="${canJustify?'Justificar lixo no jogo':'Completar jogo'} ${i+1}"`):''}</div></div>`;
+   return `<div class="meld"><div class="meld-cards">${m.map(x=>card(x,{small:true,recent:highlights.meld.has(x.id)?'meld':null})).join('')}</div><div class="meld-footer"><span>${m.length>=7?(info.clean?'Limpa':'Suja')+' +'+info.bonus:m.length+' cartas'}${info.locked?' · trancado':''}</span>${own&&!info.locked?btn(canJustify?'+ topo':'+','extend','tiny',!(canJustify||canPlay&&selected.size),`data-index="${i}" aria-label="${canJustify?'Justificar lixo no jogo':'Completar jogo'} ${i+1}"`):''}</div></div>`;
  }).join(''):'<div class="empty-table">Nenhum jogo baixado</div>'}</div></section>`;
 }
 function planPoints(g){
@@ -85,6 +91,7 @@ function game(){
  const selectedCount=selected.size+(topChosen?1:0);
  const hand=[...g.hand].filter(x=>!draftIds().has(x.id)).sort((a,b)=>sort==='suit'?a.suit.localeCompare(b.suit)||rankOrder(a)-rankOrder(b):rankOrder(a)-rankOrder(b)||a.suit.localeCompare(b.suit));
  const turn=g.players.find(p=>p.id===g.turnId),discardCount=g.discardCount??g.discard.length;
+ const recentSources=[...new Set(hand.map(x=>highlights.hand.get(x.id)).filter(Boolean))];
  const planning=connected&&myTurn&&need>0&&(canPlay||topChosen||draftSource==='discard');
  const canNew=myTurn&&(canPlay||topChosen||draftSource==='discard');
  return `<div class="game-layout"><div class="scorebar"><div><span>Sua equipe</span><strong>${g.scores[g.team]}</strong></div><div class="round-info"><span>RODADA ${g.round}</span><small>Meta ${g.target.toLocaleString('pt-BR')}</small></div><div><span>Oponentes</span><strong>${g.scores[1-g.team]}</strong></div></div><div class="players">${g.players.map(p=>playerChip(p,g)).join('')}</div><div class="turn-banner ${myTurn?'your-turn':''}"><strong>${!connected?'Partida pausada · reconectando à sala':!view.ready?'Partida pausada · aguardando jogadores':g.status!=='playing'?'Rodada encerrada':myTurn?(g.phase==='draw'?(trashBlocked?'Sua vez · mesa trancada, compre do monte':c.justifiedDiscard?'Sua vez · compre do monte ou justifique o lixo':'Sua vez · compre do monte ou do lixo'):'Sua vez · baixe jogos ou descarte'):'Vez de '+safe(turn.name)}</strong><small>${safe(g.lastAction)}</small></div>
@@ -95,7 +102,8 @@ function game(){
  ${canJustify?`<p class="micro trash-detail">${topChosen?'Topo selecionado. Use + topo em um jogo existente ou selecione cartas da mão para baixar um novo jogo.':'Toque no topo para selecioná-lo, ou use + topo em um jogo existente.'}</p>`:''}
  ${c.hiddenDiscard?(!canJustify&&!trashBlocked?'<p class="micro trash-detail">Lixo fechado · apenas o topo é visível.</p>':''):`<div class="trash-detail">${btn('Ver lixo ('+discardCount+')','toggleTrash','quiet',!discardCount)}${showTrash?'<div class="trash-cards">'+g.discard.map(x=>card(x,{small:true})).join('')+'</div>':''}</div>`}
  ${meldArea(g.teams[g.team],'Nossa mesa',true,canPlay&&!draft.length,canJustify)}</div>
- <section class="hand-panel"><div class="section-head"><h2>Sua mão <span class="count">${g.hand.length}</span></h2><div>${btn(sort==='suit'?'Por naipe':'Por valor','sort','quiet')}${selectedCount?btn('Limpar','clear','quiet'):''}</div></div><div class="hand" id="hand">${hand.map(x=>card(x,{button:true,active:selected.has(x.id)})).join('')}</div>
+ <section class="hand-panel"><div class="section-head"><h2>Sua mão <span class="count">${g.hand.length}</span></h2><div>${btn(sort==='suit'?'Por naipe':'Por valor','sort','quiet')}${selectedCount?btn('Limpar','clear','quiet'):''}</div></div><div class="hand" id="hand">${hand.map(x=>card(x,{button:true,active:selected.has(x.id),recent:highlights.hand.get(x.id)})).join('')}</div>
+  ${recentSources.length?`<div class="recent-hand-legend">${recentSources.map(kind=>recentLegend(kind)).join('')}</div>`:''}
  ${planPanel(g,need)}
  ${g.canExchange&&myTurn&&!draft.length?btn('Trocar primeira carta','exchange','secondary full'):''}
  <div class="actions">${btn(planning?'Adicionar à abertura':topChosen?'Baixar com topo':'Baixar jogo','meld','primary',!canNew||selectedCount<3)}${btn('Descartar','discard','secondary',!canPlay||selected.size!==1||!!draft.length)}</div><p class="micro">${topChosen?selectedCount+' carta(s) selecionada(s), incluindo o topo. Novo jogo: mínimo de 3.':selected.size?selected.size+' selecionada(s) · toque em + para completar um jogo.':'Toque nas cartas para selecionar.'}</p></section>
@@ -110,10 +118,20 @@ function waitBanner(){
  if(screen!=='room'||connected&&view?.ready)return '';
  return `<section class="network-wait" role="status"><strong>${!connected?'Aguardando conexão':'Aguardando jogadores'}</strong><p>${!connected?safe(status):'Os lugares e as cartas estão reservados. A partida continua quando todos voltarem.'}</p>${btn('Voltar ao início e retomar depois','leave','quiet')}</section>`;
 }
-function render(){
+function render(revealIds=[]){
  const scroll=document.getElementById('hand')?.scrollLeft||0;
  app.innerHTML=header()+`<div class="content">${screen==='home'?home():screen==='join'?join():screen==='connecting'?'<section class="panel narrow"><h1>Conectando…</h1><p>'+safe(status)+'</p><p class="micro">Tentaremos novamente automaticamente. Confira se o anfitrião está online e na mesma versão. Você pode pausar e voltar depois.</p>'+btn('Voltar ao início','leave','secondary full')+'</section>':view?(waitBanner()+(view.game?game():lobby())):''}</div>`+(screen==='room'?`<footer class="connection"><span class="dot ${connected?'':'offline'}"></span>${safe(status)}</footer>`:'')+rulesDialog();
- const hand=document.getElementById('hand');if(hand)hand.scrollLeft=scroll;
+ const hand=document.getElementById('hand');if(hand){
+  hand.scrollLeft=scroll;
+  // Sorting can place a freshly received card outside the horizontal viewport.
+  // Reveal one if none of the new cards is already fully visible; never move the page vertically.
+  if(revealIds.length){
+   const incoming=[...hand.querySelectorAll('[data-id]')].filter(el=>revealIds.includes(el.dataset.id));
+   const bounds=hand.getBoundingClientRect();
+   const visible=incoming.some(el=>{const r=el.getBoundingClientRect();return r.left>=bounds.left&&r.right<=bounds.right;});
+   if(!visible&&incoming.length){const r=incoming[0].getBoundingClientRect();hand.scrollLeft+=r.left-bounds.left-(bounds.width-r.width)/2;}
+  }
+ }
 }
 function receive(v){
  if(!v||!Array.isArray(v.players))return;
@@ -124,7 +142,8 @@ function receive(v){
   if(!v.ready||v.game.phase!=='draw'||v.game.discardBlocked||v.game.discard.at(-1)?.id!==selectedTopId)selectedTopId=null;
   if(lastView?.game?.turnId!==v.game.turnId||lastView?.game?.round!==v.game.round){selected.clear();clearDraft();}
  }
- lastView=v;view=v;screen='room';render();
+ highlights=updateHighlights(lastView,v,highlights);
+ lastView=v;view=v;screen='room';render(highlights.received);
 }
 function readInputs(){
  const n=document.getElementById('name'),c=document.getElementById('code'),t=document.getElementById('target');
@@ -157,7 +176,7 @@ async function openRoom(host,resume=null){
 }
 function leave(){
  if(screen==='room'&&!confirm('Pausar a conexão? Você poderá retomar a sala neste mesmo aparelho.'))return;
- sessionEpoch++;session?.close();session=null;connected=false;view=null;lastView=null;selected.clear();clearDraft();showTrash=false;screen='home';history.replaceState(null,'',location.pathname+location.search);render();
+ sessionEpoch++;session?.close();session=null;connected=false;view=null;lastView=null;highlights=emptyHighlights();selected.clear();clearDraft();showTrash=false;screen='home';history.replaceState(null,'',location.pathname+location.search);render();
 }
 async function copy(text){
  try{await navigator.clipboard.writeText(text);notify('Copiado!');}catch{prompt('Copie o convite:',text);}
