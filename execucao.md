@@ -56,3 +56,10 @@
 - Validação local: 20 testes passaram e build Vite aprovado. Simulação dos eventos da interface com DOM mínimo e o motor real confirmou quatro fluxos: encaixe só com o topo, encaixe acompanhado de carta da mão, jogo novo e abertura de exatamente 75 pontos com o topo. O executável Chromium não está disponível (wrapper sem binário); não foi realizado teste visual ou multiplayer entre aparelhos reais. Deploy pendente.
 
 - Publicação confirmada: Publicar PWA #8 (50369118738), testes, build e deploy concluídos com sucesso no GitHub Pages.
+
+## 2026-12-18 | Mobilidade do 2 natural na ponta
+- Objetivo: permitir que o 2 natural na ponta inferior passe a atuar como curinga, preservando o 2 natural entre A e 3.
+- Relato de teste real: anfitrião pelo 4G conseguiu jogar com convidado em outra rede; a tentativa anterior fora da LAN não conectou. A infraestrutura HTTPS opcional permanece desativada. Não há confirmação de funcionamento universal entre redes.
+- Causa do erro observado: prepareGroups rejeitava qualquer mudança de 2 natural para curinga. A trava foi limitada à sequência que começa com A, 2, 3. A extensão por carta da mão ou pelo topo do lixo usa a mesma validação do anfitrião. O motor continua privilegiando a posição natural quando possível.
+- Arquivos: src/games/amado.js, src/games/amado-rules.js, tests/amado.test.js, docs/canastra-amado.md, README.md, handoff.md e execucao.md.
+- Validação: três novos casos de regressão; antes da correção, dois falharam com a mensagem relatada pelo jogador. Depois, 19 testes locais do motor e da sala passaram; o terceiro novo caso confirmou que A, 2, 3 permanece natural e pode ser estendido. Suite completa e build serão executados no CI; teste da correção em aparelhos reais pendente.

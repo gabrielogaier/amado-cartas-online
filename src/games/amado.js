@@ -143,7 +143,8 @@ function prepareGroups(s,p,groups,top=null){
     const old=index===null?[]:melds[index];
     const next=arrangeAmadoMeld([...old,...chosen],s.config);
     if(!next)fail(s.config.aceSets?'Faça uma sequência válida do mesmo naipe ou um jogo de ases sem curinga.':'Faça uma sequência válida do mesmo naipe.');
-    if(index!==null&&old.some(x=>x.rank==='2')&&amadoMeldInfo(old,s.config).clean&&!next.clean)fail('O 2 natural deve permanecer na sua posição.');
+    // A natural 2 on the lower end may become a joker; only A-2-3 pins it.
+    if(index!==null&&old[0]?.rank==='A'&&old[1]?.rank==='2'&&old[2]?.rank==='3'&&amadoMeldInfo(old,s.config).clean&&!next.clean)fail('O 2 natural entre o ás e o 3 deve permanecer na sua posição.');
     if(index===null)melds.push(next.cards);else melds[index]=next.cards;
     for(const id of group.ids)used.add(id);
     points+=chosen.reduce((sum,x)=>sum+cardValue(x),0);

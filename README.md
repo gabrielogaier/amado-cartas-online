@@ -13,7 +13,7 @@ A publicação usa GitHub Pages. Abra o mesmo endereço HTTPS em todos os aparel
 1. Um jogador informa um apelido, escolhe 1x1 ou 2x2, mantém as regras oficiais ou personaliza a partida e cria a sala.
 2. Compartilha o convite ou o código com os demais.
 3. Os convidados entram com seus apelidos. Em duplas, os assentos 1/3 e 2/4 são parceiros; o anfitrião pode ajustar a ordem.
-4. O anfitrião inicia. Compre do monte ou justifique o lixo (selecione o topo e as cartas da mão e toque em Baixar com topo, ou use + topo em um jogo existente com as cartas adicionais necessárias), baixe/estenda sequências e descarte. Na regra oficial, o 2 curinga do mesmo naipe pode mudar de posição ao completar um jogo. O 2 descartado tranca o lixo para o próximo jogador.
+4. O anfitrião inicia. Compre do monte ou justifique o lixo (selecione o topo e as cartas da mão e toque em Baixar com topo, ou use + topo em um jogo existente com as cartas adicionais necessárias), baixe/estenda sequências e descarte. Na regra oficial, o 2 do mesmo naipe pode mudar de posição ao completar um jogo, inclusive sair da ponta natural para atuar como curinga; quando está entre A e 3, deve permanecer natural. O 2 descartado tranca o lixo para o próximo jogador.
 5. Ao fim da rodada, o anfitrião inicia a próxima ou a revanche.
 
 No Android, abra pelo Chrome e use a opção de instalar/adicionar à tela inicial. No iOS, abra pelo Safari, Compartilhar > Adicionar à Tela de Início. Não há APK ou publicação na App Store nesta versão.

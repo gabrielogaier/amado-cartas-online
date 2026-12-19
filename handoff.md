@@ -55,3 +55,8 @@ Publicação #6 (50358703351) concluída com sucesso; a página pública abriu e
 - Na compra justificada, o topo do lixo pode ser selecionado sem recolher antecipadamente a pilha. O jogador escolhe um jogo existente via + topo (com zero ou mais cartas adicionais da mão) ou um novo jogo via Baixar com topo (mínimo de três cartas contando o topo).
 - No Buraco, Adicionar à abertura inclui o topo no grupo e no cálculo dos pontos; o anfitrião valida o mínimo 75/90 do conjunto antes de revelar ou transferir o resto do lixo. A regra de bloqueio por descarte de 2 continua vigente.
 - Validação atual: 20 testes e compilação passaram. Quatro fluxos de eventos da UI foram simulados com DOM mínimo e motor verdadeiro. Chromium local sem binário; teste visual e aparelhos reais pendentes. Deploy confirmado: Publicar PWA #8 (50369118738) concluído com sucesso.
+
+## Mobilidade do 2 natural na ponta (2026-12-18)
+- O 2 natural só fica preso na posição quando está entre A e 3. Na ponta pode assumir outra posição para completar uma sequência válida, inclusive na compra justificada do lixo, deixando a combinação suja. Exemplo: 2, 3, 4, 5 + 7 resulta em 3, 4, 5, 2, 7. Ao acrescentar o 6, o 2 volta à posição natural. As regras anteriores de curinga do mesmo naipe, descarte de 2 e batida final permanecem.
+- Relato de conexão real do usuário: teste fora da LAN inicialmente falhou; com o anfitrião pelo 4G, a partida funcionou. Nenhum relay próprio foi ativado. Testar outras combinações de redes conforme necessário.
+- Os 19 testes locais do motor/sala passaram, incluindo três regressões desta alteração. Suite completa e build pendentes de CI e a revisão ainda precisa ser testada em aparelhos reais.

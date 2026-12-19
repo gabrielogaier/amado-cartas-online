@@ -13,6 +13,7 @@ Regulamento da modalidade principal, baseado nas regras da Canastra do Seu Amado
 ## Jogos e curingas
 - Três ou mais cartas do mesmo naipe em sequência; o ás pode valer 1 antes do 2 ou 14 depois do rei. A sequência tem no máximo 13 cartas e apenas um ás, na ponta inferior ou superior. Não há sequência circular K-A-2. Trincas são permitidas apenas de ases, sem curinga; um jogo de ases pode crescer até oito cartas.
 - O 2 funciona como curinga, substituindo uma carta da sequência, exclusivamente do mesmo naipe. Um jogo de sequência aceita apenas um 2; na posição natural de 2 e do mesmo naipe, não é considerado curinga.
+- O 2 natural na ponta inferior pode mudar para a função de curinga ao completar o jogo. Por exemplo, 2, 3, 4, 5 mais 7 resulta em 3, 4, 5, 2, 7; o 2 representa o 6, inclusive ao justificar a compra do lixo com o 7 do mesmo naipe. Se o 2 natural estiver entre A e 3, não pode sair dessa posição, mas o jogo pode ser estendido normalmente. A sequência pode se tornar suja ou voltar a ficar limpa conforme a posição do 2.
 - O 2 usado como curinga não tranca o jogo baixado. Por exemplo, é permitido baixar 5, 2, 6 do mesmo naipe; o motor organiza o 2 na posição válida e o reposiciona para cima ou para baixo ao completar o jogo. Se voltar à posição natural, a sequência fica limpa e pode formar uma canastra limpa.
 - Sete ou mais cartas em sequência ou sete ou mais ases constituem uma canastra.
 - Limpa: sem curinga, inclusive com 2 natural. Suja: somente quando o 2 do mesmo naipe está fora da posição natural e substitui outra carta.

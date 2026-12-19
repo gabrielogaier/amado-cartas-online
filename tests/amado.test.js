@@ -210,3 +210,47 @@ test('configuração de sala Amado é normalizada, pública e aplicada ao motor'
  const t=applyAction(s,'p0',{type:'draw',source:'discard'});assert.equal(t.hands.p0.length,13);
  assert.equal(projectGame(s,'p1').discard.length,2);
 });
+
+test('2 natural na ponta pode virar curinga ao completar jogo da mão ou pelo topo do lixo',()=>{
+ for(const fromDiscard of [false,true]){
+  const s=fixture();
+  s.teams[0].melds=[seq(['2','3','4','5'],'♥')];
+  s.hands.p0=[card('6','♥'),card('J','♦')];
+  const seven=card('7','♥');
+  let action;
+  if(fromDiscard){
+   s.discard=[card('K','♣'),seven];
+   action={type:'buyDiscard',groups:[{ids:[],index:0,includeTop:true}]};
+  }else{
+   s.phase='play';s.drawSource='stock';s.hands.p0.push(seven);
+   action={type:'meld',ids:[seven.id],index:0};
+  }
+  let t=applyAction(s,'p0',action);
+  assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['3','4','5','2','7']);
+  assert.equal(amadoMeldInfo(t.teams[0].melds[0]).clean,false);
+  if(fromDiscard){
+   assert.equal(t.discard.length,0);assert.equal(t.drawSource,'discard');
+   assert.ok(t.hands.p0.some(x=>x.id===card('K','♣').id));
+  }
+  t=applyAction(t,'p0',{type:'meld',ids:[card('6','♥').id],index:0});
+  assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['2','3','4','5','6','7']);
+  assert.equal(amadoMeldInfo(t.teams[0].melds[0]).clean,true);
+ }
+});
+test('2 natural entre A e 3 não vira curinga, mas o jogo continua extensível',()=>{
+ const s=fixture();s.phase='play';s.drawSource='stock';
+ s.teams[0].melds=[seq(['A','2','3'])];s.hands.p0=seq(['4','5','J']);
+ const before=JSON.stringify(s);
+ assert.throws(()=>applyAction(s,'p0',{type:'meld',ids:[card('5').id],index:0}));
+ assert.equal(JSON.stringify(s),before);
+ const t=applyAction(s,'p0',{type:'meld',ids:[card('4').id],index:0});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['A','2','3','4']);
+ assert.equal(amadoMeldInfo(t.teams[0].melds[0]).clean,true);
+});
+test('2 natural na ponta pode transformar canastra limpa em suja',()=>{
+ const s=fixture();s.phase='play';s.drawSource='stock';
+ s.teams[0].melds=[seq(['2','3','4','5','6','7','8'])];s.hands.p0=seq(['10','J']);
+ const t=applyAction(s,'p0',{type:'meld',ids:[card('10').id],index:0});
+ assert.deepEqual(t.teams[0].melds[0].map(x=>x.rank),['3','4','5','6','7','8','2','10']);
+ assert.equal(amadoMeldInfo(t.teams[0].melds[0]).bonus,100);
+});
