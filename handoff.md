@@ -68,7 +68,7 @@ Publicação da revisão do 2 confirmada: Publicar PWA #9 (50426996290), build/t
 
 ## Destaque de cartas recentes (2026-12-18)
 - Interface usa src/ui/highlights.js para comparar projeções consecutivas por ID de carta, sem alterar motor ou rede. A mão identifica monte (azul), lixo (violeta) e morto (laranja), preservando as marcas até a próxima aquisição ou remoção da carta. Seleção continua dourada; as marcas são acompanhadas de legenda e rótulos acessíveis.
-- Mesa de ambas as equipes marca em verde somente novas cartas, acumula baixadas do turno, preserva após descarte e limpa na próxima compra confirmada. O reposicionamento de cartas existentes não conta como baixada. A interface revela horizontalmente uma nova carta se nenhuma estiver visível. Marcas não persistem após recarregar e não são inventadas quando faltam projeções consecutivas.
+- Mesa de ambas as equipes marca em verde somente novas cartas, acumula baixadas do turno, preserva após descarte e limpa na próxima compra confirmada. O reposicionamento de cartas existentes não conta como baixada. A interface rola a mão até uma nova carta se nenhuma estiver visível (na vertical desde 2027-01-01). Marcas não persistem após recarregar e não são inventadas quando faltam projeções consecutivas.
 - 22 testes locais do motor/sala e detecção de destaques passaram, assim como a checagem sintática de main.js. Build e suite completa serão executados no CI. Validar aparência no celular e comportamento em partida real; Chromium local indisponível.
 
 ## Canal reserva e estabilidade da conexão (2027-01-01)
@@ -81,3 +81,9 @@ Publicação da revisão do 2 confirmada: Publicar PWA #9 (50426996290), build/t
 - Validação: 28 testes, build e cenários em Chromium com PeerServer e broker locais. **Pendente:** brokers públicos reais (rede deste ambiente não os alcança) e aparelhos reais com o anfitrião no Wi-Fi. Conferir no rodapé do anfitrião se aparece "conexão direta e canal reserva".
 - Publicação confirmada: Publicar PWA #11 (53185922290), testes, build e deploy aprovados.
 - Se os brokers públicos se mostrarem instáveis, o próximo passo é o relay próprio (docs/relay.md) ou TURN com credenciais temporárias.
+
+## Aviso de vez e mão em duas linhas (2027-01-01)
+- src/ui/turn-alert.js decide quando avisar (uma vez por jogada; pausa ou reconexão na mesma vez não repete) e toca duas notas por Web Audio, sem arquivo de som. O áudio é liberado no primeiro toque e retomado a cada gesto, pois o celular o suspende em segundo plano. Som liberado com mais de 1,5 s de atraso é descartado. Sem vibração, notificação do sistema ou botão de mudo.
+- O quadro da vez pisca três vezes em 2,1 s (classe flash; o atraso negativo mantém a animação quando a tela é refeita). Com o quadro fora da tela, aparece o toast "Sua vez de jogar!". Movimento reduzido no sistema desativa a piscada.
+- A mão é uma grade de duas linhas: no mínimo seis cartas por linha em telas de 320 px ou mais, sem rolagem lateral; da terceira linha em diante, rolagem vertical com a ponta da próxima linha visível. No celular deitado, a coluna lateral mostra três linhas.
+- Pendente: conferir em aparelhos reais o som no iPhone (modo silencioso e retorno do segundo plano).

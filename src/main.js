@@ -1,5 +1,6 @@
 import './style.css';
 import {emptyHighlights,updateHighlights,recentLabels} from './ui/highlights.js';
+import {turnTracker,enableTurnSound,playTurnSound,FLASH_MS} from './ui/turn-alert.js';
 import {hostSession,guestSession,normalizeCode,formatCode,validCode,loadSavedSession,forgetSession,relayAvailable} from './net/session.js';
 import {cleanName} from './core/room.js';
 import {meldBonus,cardValue} from './games/canastra.js';
@@ -12,6 +13,7 @@ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 let session=null,view=null,status='Preparando conexão…',screen='home',mode=4,target=3000,name='',code='',selected=new Set(),sort='suit',noticeTimer,lastView,showRules=false,showTrash=false,sessionEpoch=0;
 let connected=false,direct=false;
 let highlights=emptyHighlights();
+let turnSince=0;const turnBegan=turnTracker();
 let config={...AMADO_DEFAULT},customize=false,draft=[],draftSource=null,selectedTopId=null;
 const activeConfig=()=>view?.config||config;
 const activeTitle=()=>isDefaultAmado(activeConfig())?'Canastra do Amado':'Canastra personalizada';
@@ -94,7 +96,9 @@ function game(){
  const recentSources=[...new Set(hand.map(x=>highlights.hand.get(x.id)).filter(Boolean))];
  const planning=connected&&myTurn&&need>0&&(canPlay||topChosen||draftSource==='discard');
  const canNew=myTurn&&(canPlay||topChosen||draftSource==='discard');
- return `<div class="game-layout"><div class="scorebar"><div><span>Sua equipe</span><strong>${g.scores[g.team]}</strong></div><div class="round-info"><span>RODADA ${g.round}</span><small>Meta ${g.target.toLocaleString('pt-BR')}</small></div><div><span>Oponentes</span><strong>${g.scores[1-g.team]}</strong></div></div><div class="players">${g.players.map(p=>playerChip(p,g)).join('')}</div><div class="turn-banner ${myTurn?'your-turn':''}"><strong>${!connected?'Partida pausada · reconectando à sala':!view.ready?'Partida pausada · aguardando jogadores':g.status!=='playing'?'Rodada encerrada':myTurn?(g.phase==='draw'?(trashBlocked?'Sua vez · mesa trancada, compre do monte':c.justifiedDiscard?'Sua vez · compre do monte ou justifique o lixo':'Sua vez · compre do monte ou do lixo'):'Sua vez · baixe jogos ou descarte'):'Vez de '+safe(turn.name)}</strong><small>${safe(g.lastAction)}</small></div>
+ // Rendering rebuilds the banner, so the flash resumes from where it was.
+ const flashed=Date.now()-turnSince,flash=myTurn&&flashed<FLASH_MS;
+ return `<div class="game-layout"><div class="scorebar"><div><span>Sua equipe</span><strong>${g.scores[g.team]}</strong></div><div class="round-info"><span>RODADA ${g.round}</span><small>Meta ${g.target.toLocaleString('pt-BR')}</small></div><div><span>Oponentes</span><strong>${g.scores[1-g.team]}</strong></div></div><div class="players">${g.players.map(p=>playerChip(p,g)).join('')}</div><div class="turn-banner ${myTurn?'your-turn':''} ${flash?'flash':''}"${flash?` style="animation-delay:-${flashed}ms"`:''}><strong>${!connected?'Partida pausada · reconectando à sala':!view.ready?'Partida pausada · aguardando jogadores':g.status!=='playing'?'Rodada encerrada':myTurn?(g.phase==='draw'?(trashBlocked?'Sua vez · mesa trancada, compre do monte':c.justifiedDiscard?'Sua vez · compre do monte ou justifique o lixo':'Sua vez · compre do monte ou do lixo'):'Sua vez · baixe jogos ou descarte'):'Vez de '+safe(turn.name)}</strong><small>${safe(g.lastAction)}</small></div>
  ${myTurn&&need>0?`<div class="opening-alert"><strong>Buraco · abertura de ${need} pontos</strong><span>Prepare todos os jogos da primeira baixada e confirme juntos.</span></div>`:''}
  <div class="felt">${meldArea(g.teams[1-g.team],'Mesa adversária',false,false)}
  <div class="piles">${btn(back(g.stockCount,'Monte'),'drawStock','pile',!myTurn||g.phase!=='draw'||!!draft.length)}${btn(g.discard.length?`<span class="deck-stack">${card(g.discard.at(-1),{active:topChosen})}<span class="pile-count">${discardCount}</span></span><span class="pile-label">${topChosen?'Topo selecionado':'Lixo'}</span>`:'<span class="empty-pile">∅</span><span class="pile-label">Lixo</span>','drawTrash','pile',!myTurn||g.phase!=='draw'||!discardCount||trashBlocked||!!draft.length,c.justifiedDiscard?`aria-pressed="${topChosen}" aria-label="Selecionar a carta do topo do lixo"`:'')}<div class="pile static">${back(g.deadCount,'Mortos')}</div></div>
@@ -119,18 +123,25 @@ function waitBanner(){
  return `<section class="network-wait" role="status"><strong>${!connected?'Aguardando conexão':'Aguardando jogadores'}</strong><p>${!connected?safe(status):'Os lugares e as cartas estão reservados. A partida continua quando todos voltarem.'}</p>${btn('Voltar ao início e retomar depois','leave','quiet')}</section>`;
 }
 function render(revealIds=[]){
- const scroll=document.getElementById('hand')?.scrollLeft||0;
+ const scroll=document.getElementById('hand')?.scrollTop||0;
+ const began=turnBegan(view,connected);if(began)turnSince=Date.now();
  app.innerHTML=header()+`<div class="content">${screen==='home'?home():screen==='join'?join():screen==='connecting'?'<section class="panel narrow"><h1>Conectando…</h1><p>'+safe(status)+'</p><p class="micro">Tentaremos novamente automaticamente. Confira se o anfitrião está online e na mesma versão. Você pode pausar e voltar depois.</p>'+btn('Voltar ao início','leave','secondary full')+'</section>':view?(waitBanner()+(view.game?game():lobby())):''}</div>`+(screen==='room'?`<footer class="connection"><span class="dot ${connected?'':'offline'}"></span>${safe(status)}</footer>`:'')+rulesDialog();
  const hand=document.getElementById('hand');if(hand){
-  hand.scrollLeft=scroll;
-  // Sorting can place a freshly received card outside the horizontal viewport.
-  // Reveal one if none of the new cards is already fully visible; never move the page vertically.
+  hand.scrollTop=scroll;
+  // Sorting can place a freshly received card below the two visible rows.
+  // Reveal one if none of the new cards is already fully visible; only the hand scrolls, never the page.
   if(revealIds.length){
    const incoming=[...hand.querySelectorAll('[data-id]')].filter(el=>revealIds.includes(el.dataset.id));
    const bounds=hand.getBoundingClientRect();
-   const visible=incoming.some(el=>{const r=el.getBoundingClientRect();return r.left>=bounds.left&&r.right<=bounds.right;});
-   if(!visible&&incoming.length){const r=incoming[0].getBoundingClientRect();hand.scrollLeft+=r.left-bounds.left-(bounds.width-r.width)/2;}
+   const visible=incoming.some(el=>{const r=el.getBoundingClientRect();return r.top>=bounds.top&&r.bottom<=bounds.bottom;});
+   if(!visible&&incoming.length){const r=incoming[0].getBoundingClientRect();hand.scrollTop+=r.top-bounds.top-(bounds.height-r.height)/2;}
   }
+ }
+ if(began){
+  playTurnSound();
+  // The banner may be off screen while the player looks at the hand.
+  const r=app.querySelector('.turn-banner')?.getBoundingClientRect();
+  if(r&&(r.bottom<0||r.top>innerHeight))notify('Sua vez de jogar!');
  }
 }
 function receive(v){
@@ -255,5 +266,6 @@ app.addEventListener('click',async event=>{
  case 'discard':act({type:'discard',id:[...selected][0]});break;
  }
 });
+enableTurnSound();
 render();
 if(import.meta.env.PROD&&'serviceWorker'in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
