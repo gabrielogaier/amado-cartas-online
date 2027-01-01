@@ -72,3 +72,11 @@
 - Nenhuma alteração nas regras, motor, transporte, projeções, privacidade ou persistência da partida. As marcações são locais e não são persistidas.
 - Arquivos: src/ui/highlights.js, src/main.js, src/style.css, tests/highlights.test.js, README.md, execucao.md e handoff.md.
 - Validação local: 22 testes do motor/sala/interface de projeção passaram (três novos casos com ações do motor real) e node --check src/main.js aprovado. Chromium local não tem binário; aparência e rolagem precisam ser conferidas em aparelho real. CI completo e deployment pendentes.
+
+## 2027-01-01 | Canal reserva e estabilidade da conexão
+- Objetivo: permitir que visitantes entrem com o anfitrião em qualquer rede; hoje só funciona com o anfitrião na rede móvel.
+- Diagnóstico: sem rota direta, o app dependia só do TURN público do PeerJS, sem alternativa. O código também agravava: visitante esperava 35 s por tentativa e metade delas era somente TURN; qualquer queda da sinalização, ou erro WebRTC de um visitante, destruía todas as conexões do anfitrião.
+- Implementado: canal reserva cifrado por brokers MQTT públicos, aberto junto com o direto; alternância rápida no visitante com memória do último canal; reconexão da sinalização sem encerrar a partida; vagas não são consumidas por tentativas abandonadas; bloqueio de segunda aba do anfitrião; rodapé indica o canal.
+- Arquivos: src/net/reserve.js, src/net/mqtt.js, src/net/session.js, src/net/relay.js (funções de cifra reaproveitadas), tests/reserve.test.js, package.json, package-lock.json (aedes e ws somente para testes), README.md, docs/relay.md, handoff.md e execucao.md.
+- Validação local: 28 testes e build aprovados. Em Chromium, com WebRTC impedido, a versão anterior não conectou em 90 s (tempo limite do teste) e a nova entrou em cerca de 8 s, em 1x1 e 2x2, com compras e descartes. Queda da sinalização interrompia a partida na versão anterior e não interrompe na nova. Recarga do anfitrião e recusa da segunda aba conferidas.
+- Pendente: brokers públicos reais não são acessíveis deste ambiente; testar em aparelhos com o anfitrião no Wi-Fi. Não publicado no Pages: aguarda integração na main.

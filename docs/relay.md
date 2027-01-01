@@ -2,7 +2,7 @@
 
 ## Quando utilizar
 
-O PWA publicado no Pages pode jogar via WebRTC sem conta adicional. Se a rede bloquear a sinalização ou o tráfego WebRTC, um serviço de encaminhamento por HTTPS torna a conexão mais compatível. Não é garantia contra todos os firewalls: o domínio e HTTPS ainda precisam estar permitidos. O serviço não é o motor do jogo. O anfitrião continua validando e salvando o estado oficial.
+O PWA publicado no Pages joga via WebRTC e, quando a conexão direta falha, pelo canal reserva em brokers públicos, sem conta adicional. Se esses brokers estiverem instáveis ou bloqueados, um serviço de encaminhamento por HTTPS torna a conexão mais compatível. Não é garantia contra todos os firewalls: o domínio e HTTPS ainda precisam estar permitidos. O serviço não é o motor do jogo. O anfitrião continua validando e salvando o estado oficial.
 
 ## Configuração opcional em um computador existente
 

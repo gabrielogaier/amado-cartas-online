@@ -24,7 +24,7 @@ Mantenha o aplicativo aberto durante o jogo. A mesa pausa quando um jogador perd
 
 ## Desenvolvimento
 
-Node.js 22.12+ ou 24 LTS:
+Node.js 22.19+ ou 24 LTS:
 
 ```bash
 npm ci
@@ -48,7 +48,14 @@ O build fica em `dist/`. Para abrir em celulares, publique por HTTPS; HTTP em um
 3. Em Actions > Publicar PWA > Run workflow, execute para a branch main.
 4. Aguarde o deployment e acesse o endereço informado pelo GitHub Pages.
 
-O Pages apenas entrega os arquivos estáticos. Sem configuração adicional, o aplicativo usa PeerJS Cloud para sinalização e os servidores ICE públicos fornecidos pela biblioteca (STUN/TURN). O cliente também oferece candidatos TURN/TCP e alterna tentativas automáticas normais e somente TURN. O heartbeat detecta interrupções em aproximadamente 35–40 segundos em primeiro plano; navegadores podem suspender temporizadores em segundo plano. Se a sinalização ou todos os candidatos ICE forem bloqueados, esse modo não consegue estabelecer a conexão.
+O Pages apenas entrega os arquivos estáticos. Sem configuração adicional, o aplicativo usa PeerJS Cloud para sinalização e os servidores ICE públicos fornecidos pela biblioteca (STUN/TURN). O heartbeat detecta interrupções em aproximadamente 35–40 segundos em primeiro plano; navegadores podem suspender temporizadores em segundo plano.
+
+Muitos roteadores e provedores impedem a conexão direta entre dois aparelhos, e o TURN gratuito do PeerJS não tem garantia de funcionamento. Por isso o anfitrião fica disponível em dois canais ao mesmo tempo:
+
+1. **Conexão direta** (WebRTC): o visitante tenta por até 7 segundos.
+2. **Canal reserva**: se a direta falhar, o visitante entra por brokers MQTT públicos via WebSocket seguro (EMQX, HiveMQ e Mosquitto, portas 8084, 8884 e 8081), sem conta nem configuração. As mensagens são cifradas no navegador e o broker apenas as entrega.
+
+Os canais se alternam até um deles funcionar, e o último que funcionou é tentado primeiro nas reconexões. O rodapé da sala mostra qual está em uso. O canal reserva depende de serviços públicos gratuitos, destinados a testes e sem SLA: serve para partidas casuais entre amigos. Para maior garantia, use o relay próprio abaixo.
 
 ### Alternativa HTTPS para redes restritivas (opcional)
 
@@ -63,6 +70,7 @@ O repositório contém um relay leve por HTTPS, sem dependências adicionais. En
 - `src/games/`: módulos de regras independentes; confira [regras da Canastra do Amado](docs/canastra-amado.md) e [referência inicial](docs/canastra.md).
 - `src/net/session.js`: sessões, heartbeat, recuperação, códigos e projeções por jogador.
 - src/net/storage.js: snapshots locais e identidade do assento.
+- `src/net/reserve.js` / `src/net/mqtt.js`: canal reserva cifrado por brokers MQTT públicos e cliente MQTT mínimo.
 - src/net/relay.js / relay/server.mjs: canal alternativo HTTPS com criptografia no navegador.
 - `src/main.js` / `src/style.css`: interface mobile responsiva.
 - `public/` / `scripts/`: manifesto, ícones, service worker/PWA.
@@ -72,11 +80,10 @@ O repositório contém um relay leve por HTTPS, sem dependências adicionais. En
 
 - Nenhuma conta dos jogadores, analytics ou banco remoto de partidas. A conexão direta não exige servidor próprio. O relay HTTPS é opcional.
 - O código de sala é um convite aleatório; compartilhe somente com pessoas conhecidas. Não o publique. A sinalização recebe um identificador derivado do código.
-- Apenas a mão do próprio jogador e o estado público da mesa são enviados ao cliente, por WebRTC ou pelo relay cifrado. A sinalização e os mecanismos ICE podem conhecer IPs/metadados de conexão; quando TURN é usado, ele intermedeia tráfego WebRTC criptografado.
+- Apenas a mão do próprio jogador e o estado público da mesa são enviados ao cliente, por WebRTC, pelo canal reserva ou pelo relay cifrado. No canal reserva, cada visitante combina com o anfitrião uma chave exclusiva (ECDH P-256 + AES-GCM): nem o broker nem os outros convidados que escutem o tópico leem as cartas. O broker conhece IPs, horários e tamanhos das mensagens. Um convidado mal-intencionado com cliente adulterado ainda poderia tentar se passar pelo anfitrião; convide apenas pessoas de confiança. A sinalização e os mecanismos ICE podem conhecer IPs/metadados de conexão; quando TURN é usado, ele intermedeia tráfego WebRTC criptografado.
 - O anfitrião é a autoridade confiável; uma versão alterada do app do anfitrião pode trapacear. Não utilizar para apostas.
 - Nenhum token privado de TURN de longa duração ou chave privada deve entrar no bundle, no Git ou em arquivos estáticos. Para uso em redes restritivas, a integração TURN deverá emitir credenciais temporárias por canal seguro.
 - A recuperação usa armazenamento local. O anfitrião precisa voltar ao mesmo perfil/aparelho; não há migração de autoridade ou garantia de execução em segundo plano.
 - PeerJS Cloud é infraestrutura de terceiros, sujeita a disponibilidade e limites. Para produção, escolher sinalização e relays adequados.
 
 Consulte [handoff.md](handoff.md) para o estado técnico atual.
-

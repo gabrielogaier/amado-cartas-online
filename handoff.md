@@ -4,7 +4,7 @@
 Plataforma de mesas privadas para jogos de cartas entre amigos, com Canastra do Amado 2x2 oficial e 1x1 adaptado. PWA instalável para Android/iOS e navegador desktop, sem VPS própria ou contas de usuário.
 
 ## Arquitetura
-JavaScript ES modules, Vite, PeerJS/WebRTC e relay HTTPS opcional, PWA com manifesto e cache dos arquivos compilados. O host executa o motor e valida as ações; convidados recebem exclusivamente suas mãos e o estado público. Sinalização PeerJS Cloud; ICE público padrão da biblioteca (STUN/TURN compartilhado). Não há credenciais privadas de infraestrutura.
+JavaScript ES modules, Vite, PeerJS/WebRTC, canal reserva por brokers MQTT públicos e relay HTTPS opcional, PWA com manifesto e cache dos arquivos compilados. O host executa o motor e valida as ações; convidados recebem exclusivamente suas mãos e o estado público. Sinalização PeerJS Cloud; ICE público padrão da biblioteca (STUN/TURN compartilhado). Não há credenciais privadas de infraestrutura.
 
 ## Funcional
 - Lobby com código criptograficamente aleatório de 96 bits, link/compartilhamento, apelido, assentos e escolha da meta.
@@ -15,7 +15,7 @@ JavaScript ES modules, Vite, PeerJS/WebRTC e relay HTTPS opcional, PWA com manif
 - Interface responsiva, regras consultáveis e build GitHub Pages.
 
 ## Arquivos
-Ver README e docs/canastra-amado.md (principal; docs/canastra.md é a referência inicial). Motor principal src/games/amado.js e configuração/descrição src/games/amado-rules.js. A camada de transporte está em src/net/session.js, relay opcional em src/net/relay.js e relay/server.mjs, persistência em src/net/storage.js, autoridade em src/core/room.js, registro de jogos em src/games/index.js.
+Ver README e docs/canastra-amado.md (principal; docs/canastra.md é a referência inicial). Motor principal src/games/amado.js e configuração/descrição src/games/amado-rules.js. A camada de transporte está em src/net/session.js, canal reserva em src/net/reserve.js (cliente MQTT em src/net/mqtt.js), relay opcional em src/net/relay.js e relay/server.mjs, persistência em src/net/storage.js, autoridade em src/core/room.js, registro de jogos em src/games/index.js.
 
 ## Validação e estado
 Testes unitários do motor/sala aprovados (11 casos, incluindo 7 da variante Amado); build Vite aprovado; npm audit sem vulnerabilidades reportadas após atualização do Vite. Tentativa de integração local em Chromium conseguiu abrir lobby do anfitrião, mas o canal WebRTC dos convidados excedeu o tempo limite neste ambiente restrito (interface de rede indisponível para Node). Não é uma comprovação de funcionamento ponta a ponta. Testar Android e iOS reais, primeiro na mesma Wi-Fi e depois em redes distintas. GitHub Pages requer seleção da fonte GitHub Actions no repositório e execução bem-sucedida do workflow. As execuções remotas #2/#3 falharam no checkout (cliente SHA-1, servidor SHA-256). O workflow agora identifica o formato do SHA do evento, inicializa o Git nesse formato, baixa o commit exato e verifica HEAD. Simulação local de ambos os formatos aprovada. Execução #4 aprovada integralmente no GitHub Actions, inclusive implantação Pages. URL: https://gabrielogaier.github.io/amado-cartas-online/.
@@ -38,7 +38,7 @@ A variante Amado foi publicada: Publicar PWA #5 (50352325920), build e deploy ap
 ## Atualização de conectividade e regras (2026-12-18)
 
 - Regra principal: 2 curinga apenas do mesmo naipe; 2 natural não tranca nem torna a canastra suja; 2 deslocado pode ser reposicionado ao completar o jogo; só o 2 descartado tranca o lixo para o próximo jogador. A batida exige canastra limpa. Ás baixo (1) ou alto (14), apenas um por sequência, no máximo 13 cartas. Trincas de ases mantidas.
-- Cliente tenta WebRTC normal e TURN-only alternadamente, com candidatos TCP adicionais dos endpoints públicos padrão da biblioteca. Heartbeat e retry com backoff; sem garantia de atravessar todo firewall.
+- Substituído em 2027-01-01: as tentativas TURN-only foram removidas (ver Canal reserva).
 - Relay HTTPS opcional com envelopes AES-GCM e caixas autenticadas, in-memory, sem dependência de conta nova. O usuário preferiu evitar criar conta; nenhum serviço público foi ativado. Alternativa de execução em infraestrutura Tailscale existente em docs/relay.md. GitHub Pages permanece WebRTC por padrão enquanto AMADO_RELAY_URL não for definida.
 - Validação local: restauração do snapshot para dois e quatro assentos; autenticação do relay; partidas 1x1/2x2 via HTTP local com retomada automática. Confirmar funcionamento entre celulares e redes externas.
 
@@ -67,3 +67,13 @@ Publicação da revisão do 2 confirmada: Publicar PWA #9 (50426996290), build/t
 - Interface usa src/ui/highlights.js para comparar projeções consecutivas por ID de carta, sem alterar motor ou rede. A mão identifica monte (azul), lixo (violeta) e morto (laranja), preservando as marcas até a próxima aquisição ou remoção da carta. Seleção continua dourada; as marcas são acompanhadas de legenda e rótulos acessíveis.
 - Mesa de ambas as equipes marca em verde somente novas cartas, acumula baixadas do turno, preserva após descarte e limpa na próxima compra confirmada. O reposicionamento de cartas existentes não conta como baixada. A interface revela horizontalmente uma nova carta se nenhuma estiver visível. Marcas não persistem após recarregar e não são inventadas quando faltam projeções consecutivas.
 - 22 testes locais do motor/sala e detecção de destaques passaram, assim como a checagem sintática de main.js. Build e suite completa serão executados no CI. Validar aparência no celular e comportamento em partida real; Chromium local indisponível.
+
+## Canal reserva e estabilidade da conexão (2027-01-01)
+- Relato do usuário: visitantes só conectavam com o anfitrião na rede móvel. Causa provável: NAT/firewall impede a conexão direta e o TURN público do PeerJS não resolve; as tentativas TURN-only já publicadas também falhavam. O estado desse TURN não pôde ser verificado deste ambiente.
+- Salas P- abrem dois canais simultâneos no anfitrião: direto (PeerJS) e reserva (MQTT 3.1.1 sobre WSS em três brokers públicos, sem conta). O visitante alterna 7 s no direto e 12 s no reserva e guarda em `via` o último que funcionou. Mesmo código de convite e protocolo v3: versões antigas continuam compatíveis pelo canal direto. Salas R- inalteradas.
+- Sigilo: aperto de mão cifrado pela chave do convite; depois, chave ECDH exclusiva por visitante, com numeração crescente contra replay. Limite conhecido: convidado com cliente adulterado pode tentar se passar pelo anfitrião durante o aperto de mão.
+- Queda da sinalização não encerra mais partidas em andamento (o anfitrião apenas registra a sala de novo) e a falha de um visitante não derruba os demais. Tentativas abandonadas não ocupam vagas.
+- A mesma sala não pode ser hospedada em duas abas do mesmo navegador (Web Locks, quando disponível), pois ambas responderiam pelo canal reserva.
+- `globalThis.AMADO_NETWORK_CONFIG.brokers` substitui a lista de brokers; lista vazia desativa o canal.
+- Validação: 28 testes, build e cenários em Chromium com PeerServer e broker locais. **Pendente:** brokers públicos reais (rede deste ambiente não os alcança) e aparelhos reais com o anfitrião no Wi-Fi. Conferir no rodapé do anfitrião se aparece "conexão direta e canal reserva".
+- Se os brokers públicos se mostrarem instáveis, o próximo passo é o relay próprio (docs/relay.md) ou TURN com credenciais temporárias.

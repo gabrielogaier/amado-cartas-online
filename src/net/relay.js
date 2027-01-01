@@ -3,14 +3,12 @@ import {randomCode} from '../core/cards.js';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const base=()=>String(globalThis.AMADO_NETWORK_CONFIG?.relayUrl||import.meta.env?.VITE_AMADO_RELAY_URL||'').replace(/\/+$/,'');
 export const relayAvailable=()=>/^https:\/\//i.test(base())||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base());
-const bytesTo64=bytes=>btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''));
-const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-export async function relayCrypto(code){
-  const hash=async value=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value)));
-  const room=Array.from(await hash('amado-relay-room-v1:'+code),b=>b.toString(16).padStart(2,'0')).join('');
-  const key=await crypto.subtle.importKey('raw',await hash('amado-relay-key-v1:'+code),'AES-GCM',false,['encrypt','decrypt']);
-  const aad=(from,to,n)=>enc.encode(room+':'+from+':'+to+':'+n);
-  return {room,
+export const bytesTo64=bytes=>btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''));
+export const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+// Authenticated envelopes bound to the sender, the recipient and the message number.
+export function sealer(key,context){
+  const aad=(from,to,n)=>enc.encode(context+':'+from+':'+to+':'+n);
+  return {
     async seal(from,to,n,value){
       const iv=crypto.getRandomValues(new Uint8Array(12));
       const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad(from,to,n)},key,enc.encode(JSON.stringify(value)));
@@ -22,7 +20,13 @@ export async function relayCrypto(code){
     }
   };
 }
-class Events{
+export async function relayCrypto(code){
+  const hash=async value=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value)));
+  const room=Array.from(await hash('amado-relay-room-v1:'+code),b=>b.toString(16).padStart(2,'0')).join('');
+  const key=await crypto.subtle.importKey('raw',await hash('amado-relay-key-v1:'+code),'AES-GCM',false,['encrypt','decrypt']);
+  return {room,...sealer(key,room)};
+}
+export class Events{
   handlers=new Map();
   on(name,fn){const f=this.handlers.get(name)||[];f.push(fn);this.handlers.set(name,f);return this;}
   emit(name,...args){for(const fn of this.handlers.get(name)||[])fn(...args);}
