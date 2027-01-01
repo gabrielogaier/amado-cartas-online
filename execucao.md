@@ -88,3 +88,5 @@
 - Implementado: aviso sonoro de duas notas e piscada no quadro da vez, uma vez por jogada, com aviso flutuante se o quadro estiver fora da tela; mão em grade de duas linhas com rolagem vertical quando não couber. Motor, regras, transporte e projeções sem alteração.
 - Arquivos: src/ui/turn-alert.js, src/main.js, src/style.css, tests/turn-alert.test.js, README.md, handoff.md e execucao.md.
 - Validação local: 29 testes e build aprovados. Em Chromium, partida 1x1: um aviso por vez e por jogador, com áudio ativo; 11 e 12 cartas visíveis em duas linhas de 320 a 430 px; 26 cartas com rolagem só vertical no celular e sem rolagem no computador; posição da rolagem preservada ao selecionar. Som não escutado em aparelho real.
+
+- Publicação confirmada: Publicar PWA #12 (53187496976), testes, build e deploy aprovados; site publicado idêntico ao build do commit.
