@@ -78,7 +78,7 @@ Publicação da revisão do 2 confirmada: Publicar PWA #9 (50426996290), build/t
 - Queda da sinalização não encerra mais partidas em andamento (o anfitrião apenas registra a sala de novo) e a falha de um visitante não derruba os demais. Tentativas abandonadas não ocupam vagas.
 - A mesma sala não pode ser hospedada em duas abas do mesmo navegador (Web Locks, quando disponível), pois ambas responderiam pelo canal reserva.
 - `globalThis.AMADO_NETWORK_CONFIG.brokers` substitui a lista de brokers; lista vazia desativa o canal.
-- Validação: 28 testes, build e cenários em Chromium com PeerServer e broker locais. **Pendente:** brokers públicos reais (rede deste ambiente não os alcança) e aparelhos reais com o anfitrião no Wi-Fi. Conferir no rodapé do anfitrião se aparece "conexão direta e canal reserva".
+- Validação: 28 testes, build e cenários em Chromium com PeerServer e broker locais. **Confirmado em uso real (2027-01-01):** o usuário testou a versão publicada e a conexão foi feita pelo canal reserva, logo os brokers públicos funcionam e a conexão direta falhou naquela combinação de redes (redes e aparelhos não informados). Pendente: partida completa e estabilidade prolongada por esse canal.
 - Publicação confirmada: Publicar PWA #11 (53185922290), testes, build e deploy aprovados.
 - Se os brokers públicos se mostrarem instáveis, o próximo passo é o relay próprio (docs/relay.md) ou TURN com credenciais temporárias.
 

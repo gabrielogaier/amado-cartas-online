@@ -90,3 +90,6 @@
 - Validação local: 29 testes e build aprovados. Em Chromium, partida 1x1: um aviso por vez e por jogador, com áudio ativo; 11 e 12 cartas visíveis em duas linhas de 320 a 430 px; 26 cartas com rolagem só vertical no celular e sem rolagem no computador; posição da rolagem preservada ao selecionar. Som não escutado em aparelho real.
 
 - Publicação confirmada: Publicar PWA #12 (53187496976), testes, build e deploy aprovados; site publicado idêntico ao build do commit.
+
+## 2027-01-01 | Canal reserva confirmado em uso real
+- O usuário testou a versão publicada e informou conexão pelo canal reserva. Encerra a pendência de validação dos brokers públicos reais. Redes, aparelhos e duração da partida não foram informados; estabilidade prolongada segue em observação.
