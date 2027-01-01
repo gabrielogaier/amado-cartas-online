@@ -3,6 +3,9 @@
 ## Objetivo
 Plataforma de mesas privadas para jogos de cartas entre amigos, com Canastra do Amado 2x2 oficial e 1x1 adaptado. PWA instalável para Android/iOS e navegador desktop, sem VPS própria ou contas de usuário.
 
+## Fluxo de publicação
+Definido pelo usuário em 2027-01-01: commits lineares direto na main, sem criar branches remotas avulsas. Cada envio à main publica o site pelo GitHub Actions; usar [skip ci] em commits só de documentação.
+
 ## Arquitetura
 JavaScript ES modules, Vite, PeerJS/WebRTC, canal reserva por brokers MQTT públicos e relay HTTPS opcional, PWA com manifesto e cache dos arquivos compilados. O host executa o motor e valida as ações; convidados recebem exclusivamente suas mãos e o estado público. Sinalização PeerJS Cloud; ICE público padrão da biblioteca (STUN/TURN compartilhado). Não há credenciais privadas de infraestrutura.
 
@@ -76,4 +79,5 @@ Publicação da revisão do 2 confirmada: Publicar PWA #9 (50426996290), build/t
 - A mesma sala não pode ser hospedada em duas abas do mesmo navegador (Web Locks, quando disponível), pois ambas responderiam pelo canal reserva.
 - `globalThis.AMADO_NETWORK_CONFIG.brokers` substitui a lista de brokers; lista vazia desativa o canal.
 - Validação: 28 testes, build e cenários em Chromium com PeerServer e broker locais. **Pendente:** brokers públicos reais (rede deste ambiente não os alcança) e aparelhos reais com o anfitrião no Wi-Fi. Conferir no rodapé do anfitrião se aparece "conexão direta e canal reserva".
+- Publicação confirmada: Publicar PWA #11 (53185922290), testes, build e deploy aprovados.
 - Se os brokers públicos se mostrarem instáveis, o próximo passo é o relay próprio (docs/relay.md) ou TURN com credenciais temporárias.

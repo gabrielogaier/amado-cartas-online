@@ -79,4 +79,6 @@
 - Implementado: canal reserva cifrado por brokers MQTT públicos, aberto junto com o direto; alternância rápida no visitante com memória do último canal; reconexão da sinalização sem encerrar a partida; vagas não são consumidas por tentativas abandonadas; bloqueio de segunda aba do anfitrião; rodapé indica o canal.
 - Arquivos: src/net/reserve.js, src/net/mqtt.js, src/net/session.js, src/net/relay.js (funções de cifra reaproveitadas), tests/reserve.test.js, package.json, package-lock.json (aedes e ws somente para testes), README.md, docs/relay.md, handoff.md e execucao.md.
 - Validação local: 28 testes e build aprovados. Em Chromium, com WebRTC impedido, a versão anterior não conectou em 90 s (tempo limite do teste) e a nova entrou em cerca de 8 s, em 1x1 e 2x2, com compras e descartes. Queda da sinalização interrompia a partida na versão anterior e não interrompe na nova. Recarga do anfitrião e recusa da segunda aba conferidas.
-- Pendente: brokers públicos reais não são acessíveis deste ambiente; testar em aparelhos com o anfitrião no Wi-Fi. Não publicado no Pages: aguarda integração na main.
+- Pendente: brokers públicos reais não são acessíveis deste ambiente; testar em aparelhos com o anfitrião no Wi-Fi.
+
+- Publicação confirmada: Publicar PWA #11 (53185922290), testes, build e deploy aprovados. O usuário definiu o fluxo de publicação: atualização linear direto na main, sem branches remotas avulsas.
