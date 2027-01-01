@@ -46,3 +46,11 @@
 .turn-banner.flash,.turn-banner.flash small{animation:turn-flash .7s ease-in-out 3}
 .turn-banner.flash small{animation-name:turn-flash-detail;animation-delay:inherit}
 @media(prefers-reduced-motion:reduce){.turn-banner.flash,.turn-banner.flash small{animation:none}}
+
+/* Copies of cards in movement, above the table and below dialogs. */
+#flights{position:absolute;top:0;left:0;width:0;height:0;z-index:4;pointer-events:none}
+.flight{position:absolute;transform-origin:0 0;will-change:transform}
+.flight .card,.flight .card-back{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.flight .card-back{box-shadow:0 5px 13px #0005}
+.flight.flip .card,.flight.flip .card-back{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.card.cover{position:absolute;inset:0}

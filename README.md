@@ -18,7 +18,7 @@ A publicação usa GitHub Pages. Abra o mesmo endereço HTTPS em todos os aparel
 
 As cartas recebidas aparecem com borda e marca de origem na mão: azul para o monte, violeta para o lixo e laranja para o morto. As cartas recém-baixadas na mesa de qualquer equipe aparecem em verde até a próxima compra confirmada do jogador seguinte; as baixadas do mesmo turno acumulam as marcações. A seleção continua dourada. Na mão, as marcas somem à medida que as cartas são usadas ou na próxima aquisição pelo próprio jogador.
 
-Quando chega a sua vez, o quadro "Sua vez" pisca e o aplicativo toca um aviso curto, uma vez por jogada. Se o quadro estiver fora da tela, aparece também um aviso flutuante. O navegador só libera o som depois do primeiro toque na página, e o volume ou o modo silencioso do aparelho continuam valendo. As cartas da mão ocupam duas linhas; quando não couberem, a mão rola para baixo.
+Quando chega a sua vez, o quadro "Sua vez" pisca e o aplicativo toca um aviso curto, uma vez por jogada. Se o quadro estiver fora da tela, aparece também um aviso flutuante. O navegador só libera o som depois do primeiro toque na página, e o volume ou o modo silencioso do aparelho continuam valendo. As cartas se movem na tela entre o monte, o lixo, o morto, a mão e os jogos; as compras dos outros jogadores aparecem viradas para baixo. Quem ativa a redução de movimento no aparelho joga sem as animações. As cartas da mão ocupam duas linhas; quando não couberem, a mão rola para baixo.
 
 No Android, abra pelo Chrome e use a opção de instalar/adicionar à tela inicial. No iOS, abra pelo Safari, Compartilhar > Adicionar à Tela de Início. Não há APK ou publicação na App Store nesta versão.
 
@@ -75,7 +75,7 @@ O repositório contém um relay leve por HTTPS, sem dependências adicionais. En
 - `src/net/reserve.js` / `src/net/mqtt.js`: canal reserva cifrado por brokers MQTT públicos e cliente MQTT mínimo.
 - src/net/relay.js / relay/server.mjs: canal alternativo HTTPS com criptografia no navegador.
 - `src/main.js` / `src/style.css`: interface mobile responsiva.
-- `src/ui/`: destaques de cartas recentes e aviso de vez.
+- `src/ui/`: destaques de cartas recentes, aviso de vez e movimento das cartas.
 - `public/` / `scripts/`: manifesto, ícones, service worker/PWA.
 - `tests/`: testes unitários do motor e da sala.
 

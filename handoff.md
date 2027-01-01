@@ -87,3 +87,11 @@ Publicação da revisão do 2 confirmada: Publicar PWA #9 (50426996290), build/t
 - O quadro da vez pisca três vezes em 2,1 s (classe flash; o atraso negativo mantém a animação quando a tela é refeita). Com o quadro fora da tela, aparece o toast "Sua vez de jogar!". Movimento reduzido no sistema desativa a piscada.
 - A mão é uma grade de duas linhas: no mínimo seis cartas por linha em telas de 320 px ou mais, sem rolagem lateral; da terceira linha em diante, rolagem vertical com a ponta da próxima linha visível. No celular deitado, a coluna lateral mostra três linhas.
 - Pendente: conferir em aparelhos reais o som no iPhone (modo silencioso e retorno do segundo plano).
+
+## Movimento das cartas (2027-01-01)
+- src/ui/moves.js compara duas projeções consecutivas do próprio jogador e devolve os movimentos (origem, destino e etapa). Cartas que ele não pode ver vêm como null e voam viradas para baixo. Distribuição, retomada, nova rodada e revisões perdidas não geram movimento. Motor, rede e projeções não mudaram.
+- src/ui/flights.js anima: render() mede a tela antes e depois de refazer o HTML; cópias das cartas voam na camada #flights, fora de #app, e a carta real fica transparente até a cópia chegar. Um novo render no meio do voo não interrompe a animação. Cartas que só mudam de posição na mão ou no jogo deslizam.
+- Cerca de 0,5 s por carta, com saída escalonada limitada a 0,56 s. As ações continuam liberadas durante o voo. Movimento reduzido ou aba oculta desativam as animações.
+- O HTML da mesa usa data-zone (stock, discard, dead, hand, meld), data-card e data-player; preservar ao alterar main.js.
+- Pendente: conferir a fluidez em aparelhos reais, principalmente os mais antigos. Não há animação da distribuição inicial.
+- Canal próprio na Cloudflare avaliado e adiado pelo usuário: manter o canal reserva público enquanto atender ao grupo. A VPS pessoal não deve ser usada.

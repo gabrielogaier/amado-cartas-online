@@ -6,12 +6,15 @@ const cardIds=cards=>new Set(cards.map(c=>c.id));
 const tableIds=g=>cardIds(g.teams.flatMap(t=>t.melds.flat()));
 const trashCount=g=>g.discardCount??g.discard.length;
 
+// Initial distribution, resume and a new round or room are baselines, not movements.
+export function sameRound(previous,next){
+ const a=previous?.game,b=next?.game;
+ return Boolean(a&&b)&&previous.code===next.code&&previous.me===next.me&&a.round===b.round&&!(a.status!=='playing'&&b.status==='playing');
+}
 export function updateHighlights(previous,next,current=emptyHighlights()){
  const a=previous?.game,b=next?.game;
- // Initial distribution, resume, a new round/room, or missed revisions
- // are baselines, not evidence that every visible card was just received.
- if(!a||!b||previous.code!==next.code||previous.me!==next.me||
-    a.round!==b.round||a.status!=='playing'&&b.status==='playing'||
+ // After missed revisions, a visible card is not evidence that it was just received.
+ if(!sameRound(previous,next)||
     next.revision<previous.revision||next.revision>previous.revision+1)return emptyHighlights();
  if(next.revision===previous.revision)return {...current,received:[]};
  const oldHand=cardIds(a.hand),newHand=cardIds(b.hand),oldTable=tableIds(a),newTable=tableIds(b);

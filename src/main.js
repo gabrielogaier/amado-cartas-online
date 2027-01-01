@@ -1,5 +1,7 @@
 import './style.css';
 import {emptyHighlights,updateHighlights,recentLabels} from './ui/highlights.js';
+import {cardMoves} from './ui/moves.js';
+import {beforeRender,afterRender} from './ui/flights.js';
 import {turnTracker,enableTurnSound,playTurnSound,FLASH_MS} from './ui/turn-alert.js';
 import {hostSession,guestSession,normalizeCode,formatCode,validCode,loadSavedSession,forgetSession,relayAvailable} from './net/session.js';
 import {cleanName} from './core/room.js';
@@ -34,8 +36,8 @@ function card(c,{button=false,small=false,active=false,recent=null}={}){
   const markup=`<span class="corner">${safe(c.rank)}<span>${safe(c.suit)}</span></span><span class="pip">${safe(c.suit)}</span><span class="corner bottom">${safe(c.rank)}<span>${safe(c.suit)}</span></span>`;
   const label=recentLabels[recent];
   const classes=`card ${red?'red':''} ${small?'small':''} ${active?'selected':''} ${label?'recent-card recent-'+recent:''}`;
-  const description=safe(c.rank+' '+c.suit+(label?' · '+label:''));
-  return button?`<button type="button" class="${classes}" data-action="select" data-id="${safe(c.id)}" aria-pressed="${active}" aria-label="${description}"${label?` title="${description}"`:''}>${markup}</button>`:`<span class="${classes}" aria-label="${description}"${label?` title="${description}"`:''}>${markup}</span>`;
+  const description=safe(c.rank+' '+c.suit+(label?' · '+label:'')),identity=c.id?`data-card="${safe(c.id)}"`:'';
+  return button?`<button type="button" class="${classes}" data-action="select" data-id="${safe(c.id)}" ${identity} aria-pressed="${active}" aria-label="${description}"${label?` title="${description}"`:''}>${markup}</button>`:`<span class="${classes}" ${identity} aria-label="${description}"${label?` title="${description}"`:''}>${markup}</span>`;
 }
 const recentLegend=(kind,label=recentLabels[kind])=>`<span class="recent-legend recent-${kind}"><i aria-hidden="true"></i>${label}</span>`;
 const back=(count,label)=>`<span class="deck-stack"><span class="card-back"><span>♠</span></span><span class="pile-count">${count}</span></span><span class="pile-label">${label}</span>`;
@@ -65,12 +67,12 @@ function lobby(){
 }
 function playerChip(p,g){
  const online=view.players.find(a=>a.id===p.id)?.online;
- return `<div class="player-chip ${g.turnId===p.id&&g.status==='playing'?'current':''}"><span class="avatar team-${p.team}">${safe(p.name[0].toUpperCase())}</span><div><strong>${safe(p.name)}${p.id===view.me?' (você)':''}</strong><small>${p.count} cartas${p.id===g.dealerId?' · distribuidor':''} · ${p.team===g.team?'Sua equipe':'Oponente'}${online?'':' · offline'}</small></div></div>`;
+ return `<div class="player-chip ${g.turnId===p.id&&g.status==='playing'?'current':''}" data-player="${safe(p.id)}"><span class="avatar team-${p.team}">${safe(p.name[0].toUpperCase())}</span><div><strong>${safe(p.name)}${p.id===view.me?' (você)':''}</strong><small>${p.count} cartas${p.id===g.dealerId?' · distribuidor':''} · ${p.team===g.team?'Sua equipe':'Oponente'}${online?'':' · offline'}</small></div></div>`;
 }
 function meldArea(team,title,own,canPlay,canJustify=false){
  const g=view.game,c=g.config||AMADO_DEFAULT;
  const hasRecent=team.melds.some(m=>m.some(x=>highlights.meld.has(x.id)));
- return `<section class="meld-area ${own?'own':''}"><div class="section-head"><h3>${title}${hasRecent?recentLegend('meld','Novas'):''}</h3><span>${team.deadPendingPlayer?'Morto aguardando vez':team.deadTaken?'Morto retirado':'Morto pendente'}</span></div><div class="melds">${team.melds.length?team.melds.map((m,i)=>{
+ return `<section class="meld-area ${own?'own':''}"><div class="section-head"><h3>${title}${hasRecent?recentLegend('meld','Novas'):''}</h3><span>${team.deadPendingPlayer?'Morto aguardando vez':team.deadTaken?'Morto retirado':'Morto pendente'}</span></div><div class="melds" data-zone="meld">${team.melds.length?team.melds.map((m,i)=>{
    const info=g.rulesId===AMADO_ID?amadoMeldInfo(m,c):{clean:meldBonus(m)===200,bonus:meldBonus(m),locked:false};
    return `<div class="meld"><div class="meld-cards">${m.map(x=>card(x,{small:true,recent:highlights.meld.has(x.id)?'meld':null})).join('')}</div><div class="meld-footer"><span>${m.length>=7?(info.clean?'Limpa':'Suja')+' +'+info.bonus:m.length+' cartas'}${info.locked?' · trancado':''}</span>${own&&!info.locked?btn(canJustify?'+ topo':'+','extend','tiny',!(canJustify||canPlay&&selected.size),`data-index="${i}" aria-label="${canJustify?'Justificar lixo no jogo':'Completar jogo'} ${i+1}"`):''}</div></div>`;
  }).join(''):'<div class="empty-table">Nenhum jogo baixado</div>'}</div></section>`;
@@ -101,12 +103,12 @@ function game(){
  return `<div class="game-layout"><div class="scorebar"><div><span>Sua equipe</span><strong>${g.scores[g.team]}</strong></div><div class="round-info"><span>RODADA ${g.round}</span><small>Meta ${g.target.toLocaleString('pt-BR')}</small></div><div><span>Oponentes</span><strong>${g.scores[1-g.team]}</strong></div></div><div class="players">${g.players.map(p=>playerChip(p,g)).join('')}</div><div class="turn-banner ${myTurn?'your-turn':''} ${flash?'flash':''}"${flash?` style="animation-delay:-${flashed}ms"`:''}><strong>${!connected?'Partida pausada · reconectando à sala':!view.ready?'Partida pausada · aguardando jogadores':g.status!=='playing'?'Rodada encerrada':myTurn?(g.phase==='draw'?(trashBlocked?'Sua vez · mesa trancada, compre do monte':c.justifiedDiscard?'Sua vez · compre do monte ou justifique o lixo':'Sua vez · compre do monte ou do lixo'):'Sua vez · baixe jogos ou descarte'):'Vez de '+safe(turn.name)}</strong><small>${safe(g.lastAction)}</small></div>
  ${myTurn&&need>0?`<div class="opening-alert"><strong>Buraco · abertura de ${need} pontos</strong><span>Prepare todos os jogos da primeira baixada e confirme juntos.</span></div>`:''}
  <div class="felt">${meldArea(g.teams[1-g.team],'Mesa adversária',false,false)}
- <div class="piles">${btn(back(g.stockCount,'Monte'),'drawStock','pile',!myTurn||g.phase!=='draw'||!!draft.length)}${btn(g.discard.length?`<span class="deck-stack">${card(g.discard.at(-1),{active:topChosen})}<span class="pile-count">${discardCount}</span></span><span class="pile-label">${topChosen?'Topo selecionado':'Lixo'}</span>`:'<span class="empty-pile">∅</span><span class="pile-label">Lixo</span>','drawTrash','pile',!myTurn||g.phase!=='draw'||!discardCount||trashBlocked||!!draft.length,c.justifiedDiscard?`aria-pressed="${topChosen}" aria-label="Selecionar a carta do topo do lixo"`:'')}<div class="pile static">${back(g.deadCount,'Mortos')}</div></div>
+ <div class="piles">${btn(back(g.stockCount,'Monte'),'drawStock','pile',!myTurn||g.phase!=='draw'||!!draft.length,'data-zone="stock"')}${btn(g.discard.length?`<span class="deck-stack">${card(g.discard.at(-1),{active:topChosen})}<span class="pile-count">${discardCount}</span></span><span class="pile-label">${topChosen?'Topo selecionado':'Lixo'}</span>`:'<span class="empty-pile">∅</span><span class="pile-label">Lixo</span>','drawTrash','pile',!myTurn||g.phase!=='draw'||!discardCount||trashBlocked||!!draft.length,'data-zone="discard" '+(c.justifiedDiscard?`aria-pressed="${topChosen}" aria-label="Selecionar a carta do topo do lixo"`:''))}<div class="pile static" data-zone="dead">${back(g.deadCount,'Mortos')}</div></div>
  ${trashBlocked?'<p class="micro trash-detail"><strong>Mesa trancada pelo 2 descartado.</strong> O próximo jogador deve comprar do monte.</p>':''}
  ${canJustify?`<p class="micro trash-detail">${topChosen?'Topo selecionado. Use + topo em um jogo existente ou selecione cartas da mão para baixar um novo jogo.':'Toque no topo para selecioná-lo, ou use + topo em um jogo existente.'}</p>`:''}
  ${c.hiddenDiscard?(!canJustify&&!trashBlocked?'<p class="micro trash-detail">Lixo fechado · apenas o topo é visível.</p>':''):`<div class="trash-detail">${btn('Ver lixo ('+discardCount+')','toggleTrash','quiet',!discardCount)}${showTrash?'<div class="trash-cards">'+g.discard.map(x=>card(x,{small:true})).join('')+'</div>':''}</div>`}
  ${meldArea(g.teams[g.team],'Nossa mesa',true,canPlay&&!draft.length,canJustify)}</div>
- <section class="hand-panel"><div class="section-head"><h2>Sua mão <span class="count">${g.hand.length}</span></h2><div>${btn(sort==='suit'?'Por naipe':'Por valor','sort','quiet')}${selectedCount?btn('Limpar','clear','quiet'):''}</div></div><div class="hand" id="hand">${hand.map(x=>card(x,{button:true,active:selected.has(x.id),recent:highlights.hand.get(x.id)})).join('')}</div>
+ <section class="hand-panel"><div class="section-head"><h2>Sua mão <span class="count">${g.hand.length}</span></h2><div>${btn(sort==='suit'?'Por naipe':'Por valor','sort','quiet')}${selectedCount?btn('Limpar','clear','quiet'):''}</div></div><div class="hand" id="hand" data-zone="hand">${hand.map(x=>card(x,{button:true,active:selected.has(x.id),recent:highlights.hand.get(x.id)})).join('')}</div>
   ${recentSources.length?`<div class="recent-hand-legend">${recentSources.map(kind=>recentLegend(kind)).join('')}</div>`:''}
  ${planPanel(g,need)}
  ${g.canExchange&&myTurn&&!draft.length?btn('Trocar primeira carta','exchange','secondary full'):''}
@@ -122,7 +124,8 @@ function waitBanner(){
  if(screen!=='room'||connected&&view?.ready)return '';
  return `<section class="network-wait" role="status"><strong>${!connected?'Aguardando conexão':'Aguardando jogadores'}</strong><p>${!connected?safe(status):'Os lugares e as cartas estão reservados. A partida continua quando todos voltarem.'}</p>${btn('Voltar ao início e retomar depois','leave','quiet')}</section>`;
 }
-function render(revealIds=[]){
+function render(revealIds=[],moves=[]){
+ const before=beforeRender(app);
  const scroll=document.getElementById('hand')?.scrollTop||0;
  const began=turnBegan(view,connected);if(began)turnSince=Date.now();
  app.innerHTML=header()+`<div class="content">${screen==='home'?home():screen==='join'?join():screen==='connecting'?'<section class="panel narrow"><h1>Conectando…</h1><p>'+safe(status)+'</p><p class="micro">Tentaremos novamente automaticamente. Confira se o anfitrião está online e na mesma versão. Você pode pausar e voltar depois.</p>'+btn('Voltar ao início','leave','secondary full')+'</section>':view?(waitBanner()+(view.game?game():lobby())):''}</div>`+(screen==='room'?`<footer class="connection"><span class="dot ${connected?'':'offline'}"></span>${safe(status)}</footer>`:'')+rulesDialog();
@@ -137,6 +140,7 @@ function render(revealIds=[]){
    if(!visible&&incoming.length){const r=incoming[0].getBoundingClientRect();hand.scrollTop+=r.top-bounds.top-(bounds.height-r.height)/2;}
   }
  }
+ afterRender(app,before,moves);
  if(began){
   playTurnSound();
   // The banner may be off screen while the player looks at the hand.
@@ -154,7 +158,8 @@ function receive(v){
   if(lastView?.game?.turnId!==v.game.turnId||lastView?.game?.round!==v.game.round){selected.clear();clearDraft();}
  }
  highlights=updateHighlights(lastView,v,highlights);
- lastView=v;view=v;screen='room';render(highlights.received);
+ const moves=cardMoves(lastView,v);
+ lastView=v;view=v;screen='room';render(highlights.received,moves);
 }
 function readInputs(){
  const n=document.getElementById('name'),c=document.getElementById('code'),t=document.getElementById('target');

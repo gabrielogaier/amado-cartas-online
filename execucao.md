@@ -93,3 +93,9 @@
 
 ## 2027-01-01 | Canal reserva confirmado em uso real
 - O usuário testou a versão publicada e informou conexão pelo canal reserva. Encerra a pendência de validação dos brokers públicos reais. Redes, aparelhos e duração da partida não foram informados; estabilidade prolongada segue em observação.
+
+## 2027-01-01 | Movimento das cartas
+- Objetivo: mostrar de onde cada carta sai e para onde vai, com movimentos suaves.
+- Implementado: voo do monte, lixo e morto para a mão, da mão para a mesa e para o lixo, e das ações dos demais jogadores; deslizamento das cartas que se reorganizam.
+- Arquivos: src/ui/moves.js, src/ui/flights.js, src/ui/highlights.js (sameRound), src/main.js, src/style.css, index.html, tests/moves.test.js, README.md, handoff.md e execucao.md.
+- Validação local: 31 testes e build aprovados. Em Chromium, trajetórias medidas quadro a quadro nos dois jogadores: compra, descarte, baixada, lixo justificado e morto, com página rolada, toque no meio do voo e movimento reduzido; nenhuma cópia restante ou carta escondida. Fluidez em aparelho real pendente.
